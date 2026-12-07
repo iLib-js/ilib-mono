@@ -191,6 +191,55 @@ describe("Plural rules", () => {
             expect(fn.eq(["i", 1], 5)).toBe(false);
             expect(fn.neq(["i", 1], 5)).toBe(true);
         });
+
+        test("should match a nested range in neq with a string operand", () => {
+            // e != 0..5 written with a nested range
+            expect(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(3))).toBe(false);
+            expect(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(7))).toBe(true);
+            // a decimal is never in an integer range, so it is always "not in"
+            expect(fn.neq(["n", [[0, 5]]], fn.calculateNumberDigits(2.5))).toBe(true);
+        });
+
+        test("should match a mixed list in neq with a string operand", () => {
+            expect(fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(4))).toBe(false);
+            expect(fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(9))).toBe(false);
+            expect(fn.neq(["n", [[3, 4], 9]], fn.calculateNumberDigits(5))).toBe(true);
+        });
+
+        test("should match a set in neq with a string operand", () => {
+            expect(fn.neq(["n", [11, 71, 91]], fn.calculateNumberDigits(71))).toBe(false);
+            expect(fn.neq(["n", [11, 71, 91]], fn.calculateNumberDigits(12))).toBe(true);
+        });
+
+        test("should match one-value ranges in neq with a string operand", () => {
+            // two-value set written as one-value ranges, e.g. n != 2,12
+            expect(fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(2))).toBe(false);
+            expect(fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(12))).toBe(false);
+            expect(fn.neq(["n", [[2, 2], [12, 12]]], fn.calculateNumberDigits(5))).toBe(true);
+        });
+
+        const neqRules = [
+            ["n", 3],
+            ["n", [2, 4]],
+            ["n", [[2, 4]]],
+            ["n", [[3, 4], 9]],
+            ["n", [11, 71, 91]],
+            ["n", [[2, 2], [12, 12]]],
+            [{"mod": ["n", 10]}, [2, 4]],
+            [{"mod": ["n", 100]}, [[11, 19]]]
+        ];
+        const neqValues = [0, 2, 3, 4, 5, 9, 12, 14, 71, 2.5];
+        const neqTable = [];
+        for (const rule of neqRules) {
+            for (const value of neqValues) {
+                neqTable.push([JSON.stringify(rule), value, rule]);
+            }
+        }
+
+        test.each(neqTable)("should keep eq and neq opposite for %s with %d", (name, value, rule) => {
+            const ops = fn.calculateNumberDigits(value);
+            expect(fn.neq(rule, ops)).toBe(!fn.eq(rule, ops));
+        });
     });
 
     describe("Rule evaluation", () => {

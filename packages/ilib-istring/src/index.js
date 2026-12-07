@@ -383,35 +383,15 @@ const fncs = {
     },
 
     /**
+     * CLDR "!=" is the negation of "=", so neq is defined in terms of eq.
+     *
      * @private
      * @param {Object} rule
      * @param {number|Object} n
      * @return {boolean}
      */
     neq: function(rule, n) {
-        var valueLeft = fncs.getValue(rule[0], n);
-        var valueRight;
-
-        if (typeof(rule[0]) === 'string') {
-            if (typeof(n) === 'object') {
-                valueRight = n[rule[0]];
-                if (typeof(rule[1]) === 'number') {
-                    valueRight = fncs.getValue(rule[1], n);
-                } else if (typeof(rule[1]) === 'object') {
-                    var leftRange = rule[1][0];
-                    var rightRange = rule[1][1];
-                    if (typeof(leftRange) === 'number' && typeof(rightRange) === 'number') {
-                        // integer-only range, as in matchRangeContinuous
-                        return !(valueLeft % 1 === 0 && valueLeft >= leftRange && valueLeft <= rightRange);
-                    }
-                }
-            }
-        } else {
-            valueRight = fncs.firstPropRule(rule[1]) === "inrange"
-                ? fncs.getValue(rule[1], valueLeft)  // mod
-                : fncs.getValue(rule[1], n);
-        }
-        return typeof(valueRight) === 'boolean' ? !valueRight : valueLeft !== valueRight;
+        return !fncs.eq(rule, n);
     }
 };
 
