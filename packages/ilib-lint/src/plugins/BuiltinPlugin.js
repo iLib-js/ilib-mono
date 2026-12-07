@@ -49,6 +49,7 @@ import ResourceKebabCase from '../rules/ResourceKebabCase.js';
 import ResourceAllCaps from '../rules/ResourceAllCaps.js';
 import ResourceGNUPrintfMatch from '../rules/ResourceGNUPrintfMatch.js';
 import ResourceReturnChar from '../rules/ResourceReturnChar.js';
+import ResourceMaxLength from '../rules/ResourceMaxLength.js';
 import StringFixer from './string/StringFixer.js';
 import ResourceFixer from './resource/ResourceFixer.js';
 import ByteParser from './byte/ByteParser.js';
@@ -546,6 +547,7 @@ class BuiltinPlugin extends Plugin {
             ResourceAllCaps,
             ResourceGNUPrintfMatch,
             ResourceReturnChar,
+            ResourceMaxLength,
             FileEncodingRule,
             XliffHeaderEncoding,
             BOMRule,
