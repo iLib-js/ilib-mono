@@ -330,5 +330,17 @@ describe("Plural rules", () => {
             expect(str.formatChoice(1)).toBe("positive");
             expect(new IString("<=-2#minus|#other").formatChoice(-2)).toBe("minus");
         });
+
+        test("should not match negative numbers against positive numeric limits", () => {
+            // exact values, ranges and ">" limits must also see the sign,
+            // with or without a locale
+            expect(new IString("<0#negative|0#zero|#positive", { locale: "en-US" }).formatChoice(-1)).toBe("negative");
+            expect(new IString("0#zero|1#one|#many").formatChoice(-1)).toBe("many");
+            expect(new IString("1-5#small|#other").formatChoice(-3)).toBe("other");
+            expect(new IString("<=-2#minus|#other").formatChoice(2)).toBe("other");
+            const greater = new IString(">-2#greater|#other");
+            expect(greater.formatChoice(-3)).toBe("other");
+            expect(greater.formatChoice(-1)).toBe("greater");
+        });
     });
 });
