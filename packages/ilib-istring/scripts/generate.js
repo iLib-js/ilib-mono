@@ -148,6 +148,14 @@ function create_expr(operand_string) {
     return expr;
 }
 
+// Encoding contract for range lists (shared with iLib's genplurals and with
+// IString._fncs.matchRangeContinuous):
+//   - a flat list of exactly two numbers [a,b] always means the range a..b
+//   - a two-value set "a,b" is written as one-value ranges [[a,a],[b,b]]
+//   - sets with 3+ values (e.g. [11,71,91]) and mixed lists
+//     (e.g. [[3,4],9]) are not ambiguous and are written as is
+// Without this, Scottish Gaelic "n = 1,11" would become [1,11] and be misread
+// as the range 1..11.
 function create_range_list(ranges_string) {
     let range_string_list;
     let range_list;
@@ -156,8 +164,14 @@ function create_range_list(ranges_string) {
     range_list = range_string_list.map(range_string => create_range(range_string.trim()));
     if (1 === range_list.length)
         return range_list[0];
-    else
-        return range_list;
+    // Only a two-number list collides with the "exactly two top-level
+    // numbers is a range" rule; 3+ value sets are already unambiguous.
+    if (2 === range_list.length &&
+            typeof(range_list[0]) === 'number' &&
+            typeof(range_list[1]) === 'number') {
+        return range_list.map(value => [value, value]);
+    }
+    return range_list;
 }
 
 function create_range(range_string) {

@@ -60,6 +60,362 @@ const plurals_default = {
 };
 
 /**
+ * Plural rule evaluation functions. These mirror PluralUtils._fncs in iLib
+ * (js/lib/PluralUtils.js); keep the two in sync.
+ * @private
+ */
+const fncs = {
+    /**
+     * @private
+     * @param {Object} obj
+     * @return {string|undefined}
+     */
+    firstProp: function (obj) {
+        for (var p in obj) {
+            if (p && obj[p]) {
+                return p;
+            }
+        }
+        return undefined; // should never get here
+    },
+
+    /**
+     * @private
+     * @param {Object} obj
+     * @return {string|undefined}
+     */
+    firstPropRule: function (obj) {
+        if (Array.isArray(obj)) {
+            return "inrange";
+        } else if (typeof(obj) === 'object') {
+            for (var p in obj) {
+                if (p && obj[p]) {
+                    return p;
+                }
+            }
+        }
+        return undefined; // should never get here
+    },
+
+    /**
+     * @private
+     * @param {Object} obj
+     * @param {number|Object} n
+     * @return {?}
+     */
+    getValue: function (obj, n) {
+        if (typeof(obj) === 'object') {
+            var subrule = fncs.firstPropRule(obj);
+            return subrule === "inrange" ? fncs[subrule](obj, n) : fncs[subrule](obj[subrule], n);
+        } else if (typeof(obj) === 'string') {
+            return typeof(n) === 'object' ? n[obj] : n;
+        } else {
+            return obj;
+        }
+    },
+
+    /**
+     * Test whether n falls within a CLDR range list. A range list mixes two
+     * kinds of entries:
+     *   - a nested array [lo, hi] is a range lo..hi (e.g. [[3,10]])
+     *   - top-level numbers are single values, EXCEPT when the list holds
+     *     exactly two of them, in which case they denote a range lo..hi
+     *     (e.g. [2,4] means 2..4, while [11,71,91] means the set {11,71,91}).
+     *
+     * A two-value set such as Scottish Gaelic "n = 2,12" is written by
+     * scripts/generate.js as one-value ranges [[2,2],[12,12]], so it is
+     * not mistaken for the range 2..12.
+     *
+     * A CLDR range a..b denotes the set of integers from a to b, so a value
+     * with a fraction (e.g. 0.5 for "n = 0..1") never falls within it. Only
+     * the continuous "within" operator matches fractional values; it passes
+     * continuous = true.
+     *
+     * @private
+     * @param {number|Object} n
+     * @param {Array.<number|Array.<number>>|Object} range
+     * @param {boolean=} continuous true to let fractional values match a range
+     * @return {boolean}
+     */
+    matchRangeContinuous: function(n, range, continuous) {
+        var rangeOk = continuous || n % 1 === 0;
+        // exactly two top-level numbers (and no nested arrays) => range lo..hi
+        var topNums = 0, hasNested = false;
+        for (var k in range) {
+            if (range[k] === undefined) continue;
+            if (typeof(range[k]) === 'number') topNums++;
+            else if (Array.isArray(range[k])) hasNested = true;
+        }
+        var pairIsRange = (topNums === 2 && !hasNested);
+
+        for (var num in range) {
+            var obj = range[num];
+            if (obj === undefined) continue;
+            if (typeof(obj) === 'number') {
+                if (n === obj) return true;
+                if (pairIsRange && rangeOk && n >= range[0] && n <= range[1]) return true;
+            } else if (Array.isArray(obj)) {
+                if (rangeOk && n >= obj[0] && n <= obj[1]) return true;
+            }
+        }
+        return false;
+    },
+
+    /**
+     * Compute the CLDR plural operands (n, i, v, w, f, t, c, e) for a number.
+     *
+     * Limitation: CLDR defines v/w/f/t on the *visible* (formatted) fraction
+     * digits, so trailing zeros are significant (1.50 and 1.5 differ). This
+     * function only receives a JS number, whose string form never carries
+     * trailing zeros, so it cannot reproduce those cases exactly. Fully correct
+     * operands would require a formatted-string input.
+     *
+     * The c/e operands are the CLDR compact decimal exponent (e.g. 1.2c6 for
+     * "1.2M"), not the exponent of the number's magnitude. A plain number is
+     * never in compact notation, so c and e are always 0.
+     *
+     * @private
+     * @param {*} number
+     * @return {Object}
+     */
+    calculateNumberDigits: function(number) {
+        // CLDR plural operands are defined on the absolute value of the number
+        number = Math.abs(number);
+
+        var str = number.toString();
+
+        if (number % 1 === 0 || (str.indexOf('.') === -1 && str.indexOf('e') === -1)) {
+            // integer: use the number directly so large values in exponential
+            // notation (e.g. 1e21, 1.5e21) are not mangled by parseInt
+            return { c: 0, e: 0, n: number, i: number, v: 0, w: 0, f: 0, t: 0 };
+        }
+
+        if (str.indexOf('e') !== -1) {
+            // very small decimals print in exponential notation (1.5e-9);
+            // expand them so the digits after the decimal point are explicit
+            str = fncs.expandExponential(str);
+        }
+
+        // Derive the fraction operands from the text after the decimal point.
+        // Known inaccuracy: w always equals v and t always equals f, because a
+        // JS number's string form never carries trailing zeros (1.50 -> "1.5");
+        // see the limitation note above.
+        var dotIdx = str.indexOf('.');
+        var decStr = str.slice(dotIdx + 1);
+        var frac = parseInt(decStr, 10);
+        return {
+            c: 0,
+            e: 0,
+            n: number,
+            i: parseInt(str.slice(0, dotIdx), 10),
+            v: decStr.length,
+            w: decStr.length,
+            f: frac,
+            t: frac
+        };
+    },
+
+    /**
+     * Expand a non-integer number string in exponential notation (e.g.
+     * "1.5e-9") into plain decimal notation ("0.0000000015"). Only fractional
+     * values reach this: a JS number of 1e21 or more is always an integer.
+     *
+     * @private
+     * @param {string} str
+     * @return {string}
+     */
+    expandExponential: function(str) {
+        var expIdx = str.indexOf('e');
+        var mantissa = str.slice(0, expIdx);
+        var exp = parseInt(str.slice(expIdx + 1), 10);
+        var dotIdx = mantissa.indexOf('.');
+        var digits = mantissa.replace('.', '');
+        // position of the decimal point within digits after shifting by exp
+        var pointPos = (dotIdx === -1 ? mantissa.length : dotIdx) + exp;
+
+        if (pointPos <= 0) {
+            return "0." + new Array(1 - pointPos).join("0") + digits;
+        }
+        return digits.slice(0, pointPos) + "." + digits.slice(pointPos);
+    },
+
+    /**
+     * @private
+     * @param {number|Object} n
+     * @param {Array.<number|Array.<number>>|Object} range
+     * @return {boolean}
+     */
+    matchRange: function(n, range) {
+        return fncs.matchRangeContinuous(n, range);
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number} n
+     * @return {boolean}
+     */
+    is: function(rule, n) {
+        return fncs.getValue(rule[0], n) === fncs.getValue(rule[1], n);
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number} n
+     * @return {boolean}
+     */
+    isnot: function(rule, n) {
+        return fncs.getValue(rule[0], n) !== fncs.getValue(rule[1], n);
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number|Object} n
+     * @return {boolean}
+     */
+    inrange: function(rule, n) {
+        if (typeof(rule[0]) === 'number' || Array.isArray(rule[0])) {
+            // the whole rule is a range list (e.g. [2,4] or [[3,4],9]); test n against it
+            return fncs.matchRangeContinuous(typeof(n) === 'object' ? n.n : n, rule);
+        } else if (typeof(rule[0]) === 'undefined') {
+            var subrule = fncs.firstPropRule(rule);
+            return fncs[subrule](rule[subrule], n);
+        } else {
+            // [operand, range] pair (e.g. [{mod:[n,100]}, [3,10]])
+            return fncs.matchRangeContinuous(fncs.getValue(rule[0], n), rule[1]);
+        }
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number} n
+     * @return {boolean}
+     */
+    notin: function(rule, n) {
+        return !fncs.matchRangeContinuous(fncs.getValue(rule[0], n), rule[1]);
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number} n
+     * @return {boolean}
+     */
+    within: function(rule, n) {
+        // "within" is CLDR's continuous range, so fractional values may match
+        return fncs.matchRangeContinuous(fncs.getValue(rule[0], n), rule[1], true);
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number} n
+     * @return {number}
+     */
+    mod: function(rule, n) {
+        return MathUtils.mod(fncs.getValue(rule[0], n), fncs.getValue(rule[1], n));
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number} n
+     * @return {number}
+     */
+    n: function(rule, n) {
+        return n;
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number|Object} n
+     * @return {boolean}
+     */
+    or: function(rule, n) {
+        for (var i = 0; i < rule.length; i++) {
+            if (fncs.getValue(rule[i], n)) return true;
+        }
+        return false;
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number|Object} n
+     * @return {boolean}
+     */
+    and: function(rule, n) {
+        for (var i = 0; i < rule.length; i++) {
+            if (!fncs.getValue(rule[i], n)) return false;
+        }
+        return true;
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number|Object} n
+     * @return {boolean}
+     */
+    eq: function(rule, n) {
+        var valueLeft = fncs.getValue(rule[0], n);
+        var valueRight;
+
+        if (typeof(rule[0]) === 'string') {
+            if (typeof(n) === 'object') {
+                valueRight = n[rule[0]];
+                if (typeof(rule[1]) === 'number' ||
+                        (typeof(rule[1]) === 'object' && fncs.firstPropRule(rule[1]) === "inrange")) {
+                    // test a range against the named operand (e.g. i in 0..1), not n
+                    valueRight = fncs.getValue(rule[1], valueLeft);
+                }
+            }
+        } else {
+            valueRight = fncs.firstPropRule(rule[1]) === "inrange"
+                ? fncs.getValue(rule[1], valueLeft)  // mod
+                : fncs.getValue(rule[1], n);
+        }
+        return typeof(valueRight) === 'boolean' ? valueRight : valueLeft === valueRight;
+    },
+
+    /**
+     * @private
+     * @param {Object} rule
+     * @param {number|Object} n
+     * @return {boolean}
+     */
+    neq: function(rule, n) {
+        var valueLeft = fncs.getValue(rule[0], n);
+        var valueRight;
+
+        if (typeof(rule[0]) === 'string') {
+            if (typeof(n) === 'object') {
+                valueRight = n[rule[0]];
+                if (typeof(rule[1]) === 'number') {
+                    valueRight = fncs.getValue(rule[1], n);
+                } else if (typeof(rule[1]) === 'object') {
+                    var leftRange = rule[1][0];
+                    var rightRange = rule[1][1];
+                    if (typeof(leftRange) === 'number' && typeof(rightRange) === 'number') {
+                        // integer-only range, as in matchRangeContinuous
+                        return !(valueLeft % 1 === 0 && valueLeft >= leftRange && valueLeft <= rightRange);
+                    }
+                }
+            }
+        } else {
+            valueRight = fncs.firstPropRule(rule[1]) === "inrange"
+                ? fncs.getValue(rule[1], valueLeft)  // mod
+                : fncs.getValue(rule[1], n);
+        }
+        return typeof(valueRight) === 'boolean' ? !valueRight : valueLeft !== valueRight;
+    }
+};
+
+/**
  * @class
  * Create a new ilib string instance. This string inherits from and
  * extends the Javascript String class. It can be
@@ -165,342 +521,7 @@ class IString {
      * @private
      * @static
      */
-    static _fncs = {
-        /**
-         * @private
-         * @param {Object} obj
-         * @return {string|undefined}
-         */
-        firstProp: function (obj) {
-            for (var p in obj) {
-                if (p && obj[p]) {
-                    return p;
-                }
-            }
-            return undefined; // should never get here
-        },
-    
-        /**
-         * @private
-         * @param {Object} obj
-         * @return {string|undefined}
-         */
-        firstPropRule: function (obj) {
-            if (Object.prototype.toString.call(obj) === '[object Array]') {
-                return "inrange";
-            } else if (Object.prototype.toString.call(obj) === '[object Object]') {
-                for (var p in obj) {
-                    if (p && obj[p]) {
-                        return p;
-                    }
-                }
-    
-            }
-            return undefined; // should never get here
-        },
-    
-        /**
-         * @private
-         * @param {Object} obj
-         * @param {number|Object} n
-         * @return {?}
-         */
-        getValue: function (obj, n) {
-            if (typeof(obj) === 'object') {
-                var subrule = IString._fncs.firstPropRule(obj);
-                if (subrule === "inrange") {
-                    return IString._fncs[subrule](obj, n);
-                }
-                return IString._fncs[subrule](obj[subrule], n);
-            } else if (typeof(obj) === 'string') {
-                if (typeof(n) === 'object'){
-                    return n[obj];
-                }
-                return n;
-            } else {
-                return obj;
-            }
-        },
-    
-        /**
-         * @private
-         * @param {number|Object} n
-         * @param {Array.<number|Array.<number>>|Object} range
-         * @return {boolean}
-         */
-        matchRangeContinuous: function(n, range) {
-    
-            for (var num in range) {
-                if (typeof(num) !== 'undefined' && typeof(range[num]) !== 'undefined') {
-                    var obj = range[num];
-                    if (typeof(obj) === 'number') {
-                        if (n === range[num]) {
-                            return true;
-                        } else if (n >= range[0] && n <= range[1]) {
-                            return true;
-                        }
-                    } else if (Object.prototype.toString.call(obj) === '[object Array]') {
-                        if (n >= obj[0] && n <= obj[1]) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            return false;
-        },
-    
-        /**
-         * @private
-         * @param {*} number
-         * @return {Object}
-         */
-        calculateNumberDigits: function(number) {
-            var numberToString = number.toString();
-            var parts = [];
-            var numberDigits =  {};
-            var operandSymbol =  {};
-    
-            var exponentialNum = number.toExponential();
-            var exponentialIndex = exponentialNum.indexOf("e");
-            if (exponentialIndex != -1) {
-                operandSymbol.c = parseInt(exponentialNum[exponentialIndex+2]);
-                operandSymbol.e = parseInt(exponentialNum[exponentialIndex+2]);
-            } else {
-                operandSymbol.c = 0;
-                operandSymbol.e = 0;
-            }
-    
-            if (numberToString.indexOf('.') !== -1) { //decimal
-                parts = numberToString.split('.', 2);
-                numberDigits.integerPart = parseInt(parts[0], 10);
-                numberDigits.decimalPartLength = parts[1].length;
-                numberDigits.decimalPart = parseInt(parts[1], 10);
-    
-                operandSymbol.n = parseFloat(number);
-                operandSymbol.i = numberDigits.integerPart;
-                operandSymbol.v = numberDigits.decimalPartLength;
-                operandSymbol.w = numberDigits.decimalPartLength;
-                operandSymbol.f = numberDigits.decimalPart;
-                operandSymbol.t = numberDigits.decimalPart;
-    
-            } else {
-                numberDigits.integerPart = number;
-                numberDigits.decimalPartLength = 0;
-                numberDigits.decimalPart = 0;
-    
-                operandSymbol.n = parseInt(number, 10);
-                operandSymbol.i = numberDigits.integerPart;
-                operandSymbol.v = 0;
-                operandSymbol.w = 0;
-                operandSymbol.f = 0;
-                operandSymbol.t = 0;
-    
-            }
-            return operandSymbol
-        },
-    
-        /**
-         * @private
-         * @param {number|Object} n
-         * @param {Array.<number|Array.<number>>|Object} range
-         * @return {boolean}
-         */
-        matchRange: function(n, range) {
-            return IString._fncs.matchRangeContinuous(n, range);
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number} n
-         * @return {boolean}
-         */
-        is: function(rule, n) {
-            var left = IString._fncs.getValue(rule[0], n);
-            var right = IString._fncs.getValue(rule[1], n);
-            return left == right;
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number} n
-         * @return {boolean}
-         */
-        isnot: function(rule, n) {
-            return IString._fncs.getValue(rule[0], n) != IString._fncs.getValue(rule[1], n);
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number|Object} n
-         * @return {boolean}
-         */
-        inrange: function(rule, n) {
-            if (typeof(rule[0]) === 'number') {
-                if(typeof(n) === 'object') {
-                    return IString._fncs.matchRange(n.n,rule);
-                }
-                return IString._fncs.matchRange(n,rule);
-            } else if (typeof(rule[0]) === 'undefined') {
-                var subrule = IString._fncs.firstPropRule(rule);
-                return IString._fncs[subrule](rule[subrule], n);
-            } else {
-                return IString._fncs.matchRange(IString._fncs.getValue(rule[0], n), rule[1]);
-            }
-        },
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number} n
-         * @return {boolean}
-         */
-        notin: function(rule, n) {
-            return !IString._fncs.matchRange(IString._fncs.getValue(rule[0], n), rule[1]);
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number} n
-         * @return {boolean}
-         */
-        within: function(rule, n) {
-            return IString._fncs.matchRangeContinuous(IString._fncs.getValue(rule[0], n), rule[1]);
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number} n
-         * @return {number}
-         */
-        mod: function(rule, n) {
-            return MathUtils.mod(IString._fncs.getValue(rule[0], n), IString._fncs.getValue(rule[1], n));
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number} n
-         * @return {number}
-         */
-        n: function(rule, n) {
-            return n;
-        },
-    
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number|Object} n
-         * @return {boolean}
-         */
-        or: function(rule, n) {
-            var ruleLength = rule.length;
-            var result, i;
-            for (i=0; i < ruleLength; i++) {
-                result = IString._fncs.getValue(rule[i], n);
-                if (result) {
-                    return true;
-                }
-            }
-            return false;
-        },
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number|Object} n
-         * @return {boolean}
-         */
-        and: function(rule, n) {
-            var ruleLength = rule.length;
-            var result, i;
-            for (i=0; i < ruleLength; i++) {
-                result= IString._fncs.getValue(rule[i], n);
-                if (!result) {
-                    return false;
-                }
-            }
-            return true;
-        },
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number|Object} n
-         * @return {boolean}
-         */
-        eq: function(rule, n) {
-            var valueLeft = IString._fncs.getValue(rule[0], n);
-            var valueRight;
-    
-            if (typeof(rule[0]) === 'string') {
-                if (typeof(n) === 'object'){
-                    valueRight = n[rule[0]];
-                    if (typeof(rule[1])=== 'number'){
-                        valueRight = IString._fncs.getValue(rule[1], n);
-                    } else if (typeof(rule[1])=== 'object' && (IString._fncs.firstPropRule(rule[1]) === "inrange" )){
-                        valueRight = IString._fncs.getValue(rule[1], n);
-                    }
-                }
-            } else {
-                if (IString._fncs.firstPropRule(rule[1]) === "inrange") { // mod
-                    valueRight = IString._fncs.getValue(rule[1], valueLeft);
-                } else {
-                    valueRight = IString._fncs.getValue(rule[1], n);
-                }
-            }
-            if(typeof(valueRight) === 'boolean') {
-                return (valueRight ? true : false);
-            } else {
-                return (valueLeft == valueRight ? true :false);
-            }
-        },
-        /**
-         * @private
-         * @param {Object} rule
-         * @param {number|Object} n
-         * @return {boolean}
-         */
-        neq: function(rule, n) {
-            var valueLeft = IString._fncs.getValue(rule[0], n);
-            var valueRight;
-            var leftRange;
-            var rightRange;
-    
-            if (typeof(rule[0]) === 'string') {
-                valueRight = n[rule[0]];
-                if (typeof(rule[1])=== 'number'){
-                    valueRight = IString._fncs.getValue(rule[1], n);
-                } else if (typeof(rule[1]) === 'object') {
-                    leftRange = rule[1][0];
-                    rightRange =  rule[1][1];
-                    if (typeof(leftRange) === 'number' &&
-                        typeof(rightRange) === 'number'){
-    
-                        if (valueLeft >= leftRange && valueRight <= rightRange) {
-                            return false
-                        } else {
-                            return true;
-                        }
-                    }
-                }
-            } else {
-                if (IString._fncs.firstPropRule(rule[1]) === "inrange") { // mod
-                    valueRight = IString._fncs.getValue(rule[1], valueLeft);
-                } else {
-                    valueRight = IString._fncs.getValue(rule[1], n);
-                }
-            }
-    
-            if(typeof(valueRight) === 'boolean') {//mod
-                return (valueRight? false : true);
-            } else {
-                return (valueLeft !== valueRight ? true :false);
-            }
-    
-        }
-    };
+    static _fncs = fncs;
 
     /**
      * Return true if the given character is a Unicode surrogate character,
@@ -678,20 +699,22 @@ class IString {
 
         switch (typeof(index)) {
             case 'number':
+                // the plural operands use the absolute value of the number, as CLDR
+                // specifies; the numeric limits below compare the signed value itself
                 operandValue = IString._fncs.calculateNumberDigits(index);
 
                 if (limit.substring(0,2) === "<=") {
                     limit = parseFloat(limit.substring(2));
-                    return operandValue.n <= limit;
+                    return index <= limit;
                 } else if (limit.substring(0,2) === ">=") {
                     limit = parseFloat(limit.substring(2));
-                    return operandValue.n >= limit;
+                    return index >= limit;
                 } else if (limit.charAt(0) === "<") {
                     limit = parseFloat(limit.substring(1));
-                    return operandValue.n < limit;
+                    return index < limit;
                 } else if (limit.charAt(0) === ">") {
                     limit = parseFloat(limit.substring(1));
-                    return operandValue.n > limit;
+                    return index > limit;
                 } else {
                     this.locale = this.locale || new Locale(this.localeSpec);
                     switch (limit) {
@@ -717,9 +740,9 @@ class IString {
                                 // range
                                 const start = limit.substring(0, dash);
                                 const end = limit.substring(dash+1);
-                                return operandValue.n >= parseInt(start, 10) && operandValue.n <= parseInt(end, 10);
+                                return index >= parseInt(start, 10) && index <= parseInt(end, 10);
                             } else {
-                                return operandValue.n === parseInt(limit, 10);
+                                return index === parseInt(limit, 10);
                             }
                     }
                 }
