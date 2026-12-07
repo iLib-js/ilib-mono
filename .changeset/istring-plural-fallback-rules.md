@@ -13,3 +13,9 @@ Fix plural category selection in `formatChoice`. The rule evaluation now matches
 - The plurals data generator writes two-value sets such as `n = 1,11` as `[[1,1],[11,11]]` so they cannot be read as a range. The data for `da`, `ff`, `fr`, `gd`, `hy`, `kab`, `lag` and `si` was regenerated. Only `gd` changes behavior; the others change format only.
 
 If you maintain custom plurals.json data, write two-value sets as `[[a,a],[b,b]]`; a flat `[a,b]` is always read as the range `a..b`. Rebuild assembled locale data to pick up the regenerated files.
+
+Also fix `format` and `formatChoice` bugs that were already fixed in iLib:
+
+- `format` no longer treats a parameter name as a regular expression, so `{a.b}` no longer replaces `{aXb}`.
+- `format` no longer interprets `$&`, `$$` and similar patterns in a replacement value.
+- `formatChoice` no longer throws a TypeError when the text of a choice contains `#` (e.g. `1#Rated #1|#other`).

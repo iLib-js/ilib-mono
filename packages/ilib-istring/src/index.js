@@ -664,8 +664,8 @@ class IString {
             let regex;
             for (let p in params) {
                 if (typeof(params[p]) !== 'undefined') {
-                    regex = new RegExp("\{"+p+"\}", "g");
-                    formatted = formatted.replace(regex, params[p]);
+                    regex = new RegExp("\\{" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\}", "g");
+                    formatted = formatted.replace(regex, () => params[p]);
                 }
             }
         }
@@ -905,7 +905,7 @@ class IString {
             parts = choices[i].split("#");
             if (parts.length > 2) {
                 limits[i] = parts[0];
-                parts = parts.shift();
+                parts.shift();
                 strings[i] = parts.join("#");
             } else if (parts.length === 2) {
                 limits[i] = parts[0];
