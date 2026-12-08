@@ -20,12 +20,14 @@
 import IString from '../src/index.js';
 import { getPlatform } from 'ilib-env';
 import { LocaleData } from 'ilib-localedata';
+import { create_range_list } from '../scripts/rangeList.js';
 
 const fn = IString._fncs;
 
-// Rules as scripts/generate.js writes them to locale/<lang>/plurals.json.
-// These locales are not in locales.json, so they are not assembled for the
-// browser tests and are evaluated directly here.
+// Rules as scripts/generate.js writes them to locale/<lang>/plurals.json,
+// evaluated directly here. Breton and Akan are not in locales.json, so they
+// are not assembled for the browser tests. The shipped gd file is checked
+// against pluralsGd in "formatChoice with locale data" below.
 
 // Scottish Gaelic: two-value sets (n = 1,11 and n = 2,12) are written as
 // one-value ranges so they are not read as the ranges 1..11 and 2..12
@@ -297,6 +299,11 @@ describe("Plural rules", () => {
             ],
             "en-US": [
                 [1, "one"], [-1, "one"], [2, "other"], [1.5, "other"]
+            ],
+            "gd-GB": [
+                [1, "one"], [11, "one"], [2, "two"], [12, "two"],
+                [3, "few"], [10, "few"], [13, "few"], [19, "few"],
+                [0, "other"], [20, "other"]
             ]
         };
         const table = [];
@@ -321,6 +328,13 @@ describe("Plural rules", () => {
             expect(str.formatChoice(n)).toBe(expected);
         });
 
+        test("should ship the gd plural rules with two-value sets as one-value ranges", () => {
+            // gd is the only locale whose two-value-set rewrite changes
+            // matching, so check the shipped file, not only the inlined copy
+            const str = new IString(choice, { locale: "gd-GB" });
+            expect(str.plurals).toEqual(pluralsGd);
+        });
+
         test("should compare numeric limits against the signed number", () => {
             // the plural operands use the absolute value, but "<0" must still
             // see that -1 is negative
@@ -341,6 +355,20 @@ describe("Plural rules", () => {
             const greater = new IString(">-2#greater|#other");
             expect(greater.formatChoice(-3)).toBe("other");
             expect(greater.formatChoice(-1)).toBe("greater");
+        });
+    });
+
+    describe("create_range_list (plurals data generator)", () => {
+        test.each([
+            // a two-value set must not be written as the range [1,11]
+            ["1,11", [[1, 1], [11, 11]]],
+            ["0..1", [0, 1]],
+            ["3..4,9", [[3, 4], 9]],
+            ["11,71,91", [11, 71, 91]],
+            ["5", 5],
+            [" 3..10, 13..19 ", [[3, 10], [13, 19]]]
+        ])("should convert %j", (ranges, expected) => {
+            expect(create_range_list(ranges)).toEqual(expected);
         });
     });
 });

@@ -98,7 +98,8 @@ packages/ilib-istring/
 ├── locales.json            # SOURCE list of locales to assemble for the browser build
 ├── assemble.mjs            # ilib-assemble plugin: reads locale/**/plurals.json
 ├── scripts/
-│   └── generate.js         # Regenerates locale/**/plurals.json from cldr-core
+│   ├── generate.js         # Regenerates locale/**/plurals.json from cldr-core
+│   └── rangeList.js        # CLDR range list → JSON encoding (unit-tested)
 └── docs/
     └── Architecture.md     # This document
 ```
@@ -133,6 +134,12 @@ packages/ilib-istring/
   file; the only value not derived from CLDR is `root` (see §2).
 - For each language, compiles the human-readable CLDR rule text (e.g.
   `"i = 1 and v = 0 @integer 1"`) into a JSON rule AST via `create_rule()`.
+- Converts each range list with `create_range_list()` from
+  `scripts/rangeList.js`. A two-value set such as `n = 1,11` is written as
+  `[[1,1],[11,11]]`, because a flat `[a,b]` always means the range `a..b`
+  (see "Range list encoding" in §6.1). `test/plurals.test.js` unit-tests this
+  helper, since the committed JSON alone would not catch a regression in the
+  generator.
 - Writes `locale/<lang>/plurals.json`. Languages that CLDR defines with only the
   `other` category compile to an empty rule set and are written as an explicit
   `{}` so they override the root fallback (see §2).
@@ -219,6 +226,25 @@ Nodes are objects keyed by an operator; operands are either:
 
 Supported operators (implemented in `IString._fncs`): `and`, `or`, `eq`/`is`,
 `neq`/`isnot`, `mod`, `in`/`inrange`, `notin`, `within`, plus range arrays.
+
+#### Range list encoding
+
+The right-hand side of `eq`/`neq`/`in`/`within` is a range list. Its encoding
+is shared with iLib's genplurals and is what `matchRangeContinuous` expects:
+
+| CLDR text   | JSON               | Meaning                          |
+|-------------|--------------------|----------------------------------|
+| `5`         | `5`                | the single value 5               |
+| `0..1`      | `[0,1]`            | the range 0..1                   |
+| `1,11`      | `[[1,1],[11,11]]`  | the set {1, 11}                  |
+| `11,71,91`  | `[11,71,91]`       | the set {11, 71, 91}             |
+| `3..4,9`    | `[[3,4],9]`        | the range 3..4 or the value 9    |
+
+A flat list of exactly two numbers `[a,b]` **always** means the range `a..b`,
+so a two-value set must be written as one-value ranges `[[a,a],[b,b]]`.
+Otherwise Scottish Gaelic `n = 1,11` would be misread as the range `1..11`.
+Anyone who writes `plurals.json` by hand (custom locale data) must follow the
+same rule.
 
 ### 6.2 Computing the operands (`calculateNumberDigits`)
 
