@@ -131,6 +131,22 @@ console.log(string.formatChoice(gender);
 See the [formatChoice method documentation](./docs/IString.html#formatChoice)
 for more details.
 
+#### Custom plural data
+
+The plural rules in `locale/**/plurals.json` are generated from CLDR by
+`scripts/generate.js`. If you write or maintain your own `plurals.json` data,
+follow the same encoding for range lists:
+
+- A flat list of exactly two numbers `[a,b]` always means the range `a..b`.
+- A set of two values (CLDR `n = 1,11`) must be written as one-value ranges:
+  `[[1,1],[11,11]]`. Written as `[1,11]`, it would be read as the range
+  `1..11`.
+- Sets of three or more values (`[11,71,91]`) and lists that contain a range
+  (`[[3,4],9]`) are written as is.
+
+See [section 6.1 of the architecture document](./docs/Architecture.md#61-the-rule-data-format-compiled-cldr-ast)
+for the full rule data format.
+
 ### Code Points
 
 A code point is a unique number in Unicode which encodes a particular

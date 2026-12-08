@@ -127,6 +127,17 @@ describe("IString", () => {
             expect(str).toBeTruthy();
             expect(str.format({ user: "edwin", num: 2, container: "locker" })).toBe("User edwin has 2 objects in their locker.");
         });
+
+        test("should not treat dollar signs in a value as a replacement pattern", () => {
+            const str = new IString("Code: {code}");
+            expect(str.format({code: "SAVE$$10"})).toBe("Code: SAVE$$10");
+            expect(str.format({code: "$&"})).toBe("Code: $&");
+        });
+
+        test("should not treat a parameter name as a regular expression", () => {
+            const str = new IString("{a.b} and {aXb}");
+            expect(str.format({"a.b": "MATCHED"})).toBe("MATCHED and {aXb}");
+        });
     });
 
     describe("Format Choice", () => {
@@ -398,6 +409,12 @@ describe("IString", () => {
             const str = new IString("0,0#{num} items on {pages} pages|1,1#{num} item on {pages} page");
             expect(str).toBeTruthy();
             expect(str.formatChoice([2, 2], {num: 2, pages: 2})).toBe("");
+        });
+
+        test("should format choice whose text contains a hash", () => {
+            const str = new IString("1#Rated #1 by critics|#other");
+            expect(str.formatChoice(1)).toBe("Rated #1 by critics");
+            expect(str.formatChoice(2)).toBe("other");
         });
     });
 

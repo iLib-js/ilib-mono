@@ -25,6 +25,7 @@ import path from 'path';
 import { Utils } from 'ilib-data-utils';
 import Locale from 'ilib-locale';
 import stringify from 'json-stable-stringify';
+import { create_range_list } from './rangeList.js';
 
 const merge = Utils.merge;
 const mergeAndPrune = Utils.mergeAndPrune;
@@ -146,31 +147,6 @@ function create_expr(operand_string) {
     expr[operator_keyword(mod)] = [operand.trim(), module_value];
 
     return expr;
-}
-
-function create_range_list(ranges_string) {
-    let range_string_list;
-    let range_list;
-
-    range_string_list = ranges_string.split(',');
-    range_list = range_string_list.map(range_string => create_range(range_string.trim()));
-    if (1 === range_list.length)
-        return range_list[0];
-    else
-        return range_list;
-}
-
-function create_range(range_string) {
-    let range_item_list;
-
-    range_item_list = range_string.split('..');
-
-    if (1 === range_item_list.length) {
-        return parseInt(range_item_list[0].trim());
-    } else {
-        return [parseInt(range_item_list[0].trim()),
-                parseInt(range_item_list[1].trim())];
-    }
 }
 
 function is_valid_condition(condition) {
