@@ -2,6 +2,7 @@
     "name": "loctool",
     "version": "2.34.2",
     "main": "./loctool.js",
+    "types": "./types/index.d.ts",
     "bin": "./loctool.js",
     "description": "A string resource extractor for multiple files types and project types",
     "license": "Apache-2.0",
@@ -36,6 +37,7 @@
     "files": [
         "db",
         "lib",
+        "types",
         "log4js.json",
         "loctool.js",
         "hashkey.js",
