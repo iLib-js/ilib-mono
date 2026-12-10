@@ -3,10 +3,17 @@
     "version": "1.22.1",
     "main": "./lib/index.js",
     "module": "./src/index.js",
+    "types": "./index.d.ts",
     "exports": {
         ".": {
-            "import": "./src/index.js",
-            "require": "./lib/index.js"
+            "import": {
+                "types": "./index.d.ts",
+                "default": "./src/index.js"
+            },
+            "require": {
+                "types": "./index.d.ts",
+                "default": "./lib/index.js"
+            }
         }
     },
     "description": "Library of common classes and functions for the ilib command-line tools",
@@ -40,6 +47,7 @@
         }
     ],
     "files": [
+        "index.d.ts",
         "src",
         "lib",
         "README.md",
