@@ -1,0 +1,1 @@
+# ilib-loctool-sectioned-text
