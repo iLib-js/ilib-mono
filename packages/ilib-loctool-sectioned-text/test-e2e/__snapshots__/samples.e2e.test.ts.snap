@@ -1,0 +1,48 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`samples sectioned-text should extract one resource per section with the configured datatypes 1`] = `
+"<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2">
+  <file original="release-notes/en-US/Android.md" source-language="en-US" product-name="sectioned-text">
+    <body>
+      <trans-unit id="2" resname="# Android 7.9" restype="string" datatype="x-android-whatsnew">
+        <source>- New feature A
+- Bug fix B
+
+</source>
+      </trans-unit>
+      <trans-unit id="4" resname="# Android 7.8" restype="string" datatype="x-android-whatsnew">
+        <source>- Older feature C
+</source>
+      </trans-unit>
+    </body>
+  </file>
+  <file original="release-notes/en-US/appstore.md" source-language="en-US" product-name="sectioned-text">
+    <body>
+      <trans-unit id="1" resname="# App Name (translator note: MAX 30 CHARACTERS)" restype="string" datatype="x-android-appstore-name">
+        <source>Box
+
+</source>
+      </trans-unit>
+      <trans-unit id="3" resname="# Short Description (translator note: MAX 80 CHARACTERS)" restype="string" datatype="x-android-appstore-short">
+        <source>The power of Content + AI with the Intelligent Content Management platform
+
+</source>
+      </trans-unit>
+      <trans-unit id="5" resname="# Full Description (translator note: MAX 4000 CHARACTERS)" restype="string" datatype="x-android-appstore-full">
+        <source>Take your content anywhere with Box, the leader in Intelligent Content Management. Seamlessly capture, scan, access, create, edit, annotate, and share your most important content—all secured with enterprise-grade protection.
+
+With Box, you can:
+* Use Box AI: ask questions, summarize documents, and automate workflows
+* Manage files: upload, view, and search hundreds of file types with offline access
+* Capture content: scan documents with OCR, take photos/videos, and record audio
+* Collaborate: share files, co-edit Box Notes, annotate documents, and transcribe handwriting
+* Secure data: protect files with enterprise encryption and compliance controls
+
+Update to the latest version today. Thank you for using Box!
+</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>"
+`;

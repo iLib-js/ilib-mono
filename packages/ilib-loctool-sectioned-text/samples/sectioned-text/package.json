@@ -1,0 +1,13 @@
+{
+  "name": "ilib-loctool-sectioned-text Sample",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Sample localization project for sectioned text",
+  "devDependencies": {
+    "ilib-loctool-sectioned-text": "workspace:^",
+    "loctool": "workspace:^"
+  },
+  "scripts": {
+    "run:sample": "loctool localize ."
+  }
+}
