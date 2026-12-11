@@ -15,10 +15,11 @@
  * limitations under the License.
  */
 
-import type { File, FileType, Project, API, TranslationSet, ResourceString } from "loctool";
+import type { FileType, Project, API, TranslationSet, ResourceString } from "loctool";
 import path from "path";
 import Locale from "ilib-locale";
 import { parsePath, formatPath } from "ilib-tools-common";
+import SectionedTextFile from "./SectionedTextFile";
 import type { PseudoBundle, SectionedTextMapping } from "./types";
 import micromatch from "micromatch";
 
@@ -206,19 +207,18 @@ export class SectionedTextFileType implements FileType {
         // Files are localized individually; no aggregated resource write.
     }
 
-    private readonly files: Record<string, File> = {};
+    private readonly files: Record<string, SectionedTextFile> = {};
 
-    /**
-     * Create a file instance for the given project-relative path.
-     * Wired to SectionedTextFile in a follow-up PR.
-     */
-    newFile(pathInProject: string): File {
+    newFile(pathInProject: string): SectionedTextFile {
         if (this.files[pathInProject]) {
             throw new Error(`Attempt to create a file that already exists: ${pathInProject}`);
         }
-        throw new Error(
-            `SectionedTextFile is not implemented yet (path: ${pathInProject})`
-        );
+
+        const actualPath = path.join(this.project.getRoot(), pathInProject);
+
+        this.files[pathInProject] = new SectionedTextFile(actualPath, pathInProject, this);
+
+        return this.files[pathInProject];
     }
 
     /**
