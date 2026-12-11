@@ -1,0 +1,58 @@
+{
+    "name": "ilib-loctool-sectioned-text",
+    "version": "1.0.0",
+    "main": "lib/index.js",
+    "description": "A loctool plugin that splits plain text or markdown-like files on section headers into one resource per section body",
+    "types": "lib/index.d.ts",
+    "author": "Box, Inc.",
+    "license": "Apache-2.0",
+    "keywords": [
+        "loctool",
+        "internationalization",
+        "i18n",
+        "localization",
+        "l10n",
+        "globalization",
+        "g11n",
+        "strings",
+        "resources",
+        "locale",
+        "translation",
+        "sectioned",
+        "release notes"
+    ],
+    "files": [
+        "README.md",
+        "LICENSE",
+        "lib"
+    ],
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "test": "node node_modules/jest/bin/jest.js",
+        "test:e2e": "node node_modules/jest/bin/jest.js --config test-e2e/jest.config.js",
+        "coverage": "pnpm test --coverage"
+    },
+    "type": "commonjs",
+    "devDependencies": {
+        "@types/jest": "^29.5.12",
+        "@types/micromatch": "^4.0.9",
+        "@types/node": "12",
+        "ilib-internal": "workspace:^",
+        "jest": "^29.7.0",
+        "loctool": "workspace:^",
+        "ts-jest": "^29.2.5",
+        "typescript": "^5.5.4"
+    },
+    "dependencies": {
+        "ilib-locale": "workspace:^",
+        "ilib-tools-common": "workspace:^",
+        "micromatch": "^4.0.8"
+    },
+    "peerDependencies": {
+        "loctool": "workspace:^"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/iLib-js/ilib-mono"
+    }
+}
