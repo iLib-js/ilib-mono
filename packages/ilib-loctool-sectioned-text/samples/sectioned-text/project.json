@@ -1,0 +1,38 @@
+{
+    "name": "sectioned-text",
+    "id": "sectioned-text",
+    "description": "translate sectioned text files (one resource per section body)",
+    "projectType": "custom",
+    "sourceLocale": "en-US",
+    "excludes": [
+        "translations",
+        "node_modules"
+    ],
+    "settings": {
+        "xliffsDir": "translations",
+        "locales": [
+            "fr-FR"
+        ],
+        "sectionedText": {
+            "sectionHeaderRegex": "^# .+\\s*$",
+            "mappings": {
+                "release-notes/en-US/Android.md": {
+                    "template": "release-notes/[locale]/[filename]",
+                    "sectionHeaderRegex": "^# Android .+\\s*$",
+                    "datatype": "x-android-whatsnew"
+                },
+                "release-notes/en-US/appstore.md": {
+                    "template": "release-notes/[locale]/[filename]",
+                    "datatypes": {
+                        "^# App Name\\b": "x-android-appstore-name",
+                        "^# Short Description\\b": "x-android-appstore-short",
+                        "^# Full Description\\b": "x-android-appstore-full"
+                    }
+                }
+            }
+        }
+    },
+    "plugins": [
+        "ilib-loctool-sectioned-text"
+    ]
+}
