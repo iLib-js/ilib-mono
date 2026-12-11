@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2">
+  <file original="release-notes/en-US/Android.md" source-language="en-US" target-language="fr-FR" product-name="sectioned-text">
+    <body>
+      <trans-unit id="1" resname="# Android 7.9" restype="string" datatype="x-android-whatsnew">
+        <source>- New feature A
+- Bug fix B
+
+</source>
+        <target>- Nouvelle fonctionnalité A
+- Correction B
+
+</target>
+      </trans-unit>
+      <trans-unit id="2" resname="# Android 7.8" restype="string" datatype="x-android-whatsnew">
+        <source>- Older feature C
+</source>
+        <target>- Ancienne fonctionnalité C
+</target>
+      </trans-unit>
+    </body>
+  </file>
+  <file original="release-notes/en-US/appstore.md" source-language="en-US" target-language="fr-FR" product-name="sectioned-text">
+    <body>
+      <trans-unit id="3" resname="# App Name (translator note: MAX 30 CHARACTERS)" restype="string" datatype="x-android-appstore-name">
+        <source>Box
+
+</source>
+        <target>Box
+
+</target>
+      </trans-unit>
+      <trans-unit id="4" resname="# Short Description (translator note: MAX 80 CHARACTERS)" restype="string" datatype="x-android-appstore-short">
+        <source>The power of Content + AI with the Intelligent Content Management platform
+
+</source>
+        <target>La puissance du contenu + IA avec la plateforme Intelligent Content Management
+
+</target>
+      </trans-unit>
+      <trans-unit id="5" resname="# Full Description (translator note: MAX 4000 CHARACTERS)" restype="string" datatype="x-android-appstore-full">
+        <source>Take your content anywhere with Box, the leader in Intelligent Content Management. Seamlessly capture, scan, access, create, edit, annotate, and share your most important content—all secured with enterprise-grade protection.
+
+With Box, you can:
+* Use Box AI: ask questions, summarize documents, and automate workflows
+* Manage files: upload, view, and search hundreds of file types with offline access
+* Capture content: scan documents with OCR, take photos/videos, and record audio
+* Collaborate: share files, co-edit Box Notes, annotate documents, and transcribe handwriting
+* Secure data: protect files with enterprise encryption and compliance controls
+
+Update to the latest version today. Thank you for using Box!
+</source>
+        <target>Emportez votre contenu partout avec Box, le leader de l'Intelligent Content Management. Capturez, numérisez, accédez, créez, modifiez, annotez et partagez vos contenus les plus importants — le tout protégé par une sécurité de niveau entreprise.
+
+Avec Box, vous pouvez :
+* Utiliser Box AI : poser des questions, résumer des documents et automatiser des flux de travail
+* Gérer des fichiers : téléverser, consulter et rechercher des centaines de types de fichiers hors ligne
+* Capturer du contenu : numériser des documents avec OCR, prendre des photos/vidéos et enregistrer de l'audio
+* Collaborer : partager des fichiers, coéditer Box Notes, annoter des documents et transcrire l'écriture manuscrite
+* Sécuriser les données : protéger les fichiers avec un chiffrement d'entreprise et des contrôles de conformité
+
+Mettez à jour dès aujourd'hui. Merci d'utiliser Box!
+</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
