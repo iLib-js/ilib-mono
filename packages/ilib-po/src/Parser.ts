@@ -304,9 +304,9 @@ class Parser {
                                     // if there is an existing array resource with the same key, use that one
                                     // otherwise, create a new one and add it to the set
                                     if (key) {
-                                        res = arrays[key];
-                                        if (!res) {
-                                            res = new ResourceArray({
+                                        let arrayRes = arrays[key];
+                                        if (!arrayRes) {
+                                            arrayRes = new ResourceArray({
                                                 project: project ?? fileProject,
                                                 key: key,
                                                 sourceLocale: this.sourceLocale.getSpec(),
@@ -320,15 +320,16 @@ class Parser {
                                                 targetLocale: this.targetLocale?.getSpec(),
                                                 target: []
                                             });
-                                            arrays[key] = res;
+                                            arrays[key] = arrayRes;
                                         }
+                                        res = arrayRes;
                                         // add the source and target to the array at the right index
-                                        res.source[arrayIndex] = source;
+                                        arrayRes.source[arrayIndex] = source;
                                         if (translation) {
-                                            if (!res.target) {
-                                                res.target = [];
+                                            if (!arrayRes.target) {
+                                                arrayRes.target = [];
                                             }
-                                            res.target[arrayIndex] = translation;
+                                            arrayRes.target[arrayIndex] = translation;
                                         }
                                     } else {
                                         // no key
