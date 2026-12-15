@@ -28,7 +28,7 @@
     ],
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
-        "test": "node node_modules/jest/bin/jest.js --passWithNoTests",
+        "test": "node node_modules/jest/bin/jest.js",
         "coverage": "pnpm test --coverage"
     },
     "type": "commonjs",
