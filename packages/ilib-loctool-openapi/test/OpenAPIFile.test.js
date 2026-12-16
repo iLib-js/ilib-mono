@@ -433,6 +433,194 @@ describe("openapifile", function() {
             expect(resources[1].getDataType()).toBe('markdown');
         });
 
+        test("ParseSecuritySchemeDescription", function() {
+            expect.assertions(4);
+
+            var oaf = new OpenAPIFile({
+                project: p,
+                type: t,
+                pathName: 'i18n/openapi.json'
+            });
+            expect(oaf).toBeTruthy();
+
+            var jsonToParse = '{\n' +
+                '  "components": {\n' +
+                '    "securitySchemes": {\n' +
+                '      "OAuth2Security": {\n' +
+                '        "type": "oauth2",\n' +
+                '        "description": "The access token received from the authorization server.",\n' +
+                '        "flows": {\n' +
+                '          "authorizationCode": {\n' +
+                '            "scopes": {\n' +
+                '              "root_readwrite": "Read and write all files and folders"\n' +
+                '            }\n' +
+                '          }\n' +
+                '        }\n' +
+                '      }\n' +
+                '    }\n' +
+                '  }\n' +
+                '}';
+
+            oaf.parse(jsonToParse);
+
+            var set = oaf.getTranslationSet();
+            expect(set).toBeTruthy();
+
+            var resource = set.getBySource('The access token received from the authorization server.');
+            expect(resource).toBeTruthy();
+            expect(resource.getSource()).toBe('The access token received from the authorization server.');
+        });
+
+        test("ParseComponentParameterDescription", function() {
+            expect.assertions(4);
+
+            var oaf = new OpenAPIFile({
+                project: p,
+                type: t,
+                pathName: 'i18n/openapi.json'
+            });
+            expect(oaf).toBeTruthy();
+
+            var jsonToParse = '{\n' +
+                '  "components": {\n' +
+                '    "parameters": {\n' +
+                '      "BoxVersionHeader": {\n' +
+                '        "name": "box-version",\n' +
+                '        "in": "header",\n' +
+                '        "description": "Version header."\n' +
+                '      }\n' +
+                '    }\n' +
+                '  }\n' +
+                '}';
+
+            oaf.parse(jsonToParse);
+
+            var set = oaf.getTranslationSet();
+            expect(set).toBeTruthy();
+
+            var resource = set.getBySource('Version header.');
+            expect(resource).toBeTruthy();
+            expect(resource.getSource()).toBe('Version header.');
+        });
+
+        test("ParseServerVariableDescription", function() {
+            expect.assertions(5);
+
+            var oaf = new OpenAPIFile({
+                project: p,
+                type: t,
+                pathName: 'i18n/openapi.json'
+            });
+            expect(oaf).toBeTruthy();
+
+            var jsonToParse = '{\n' +
+                '  "servers": [\n' +
+                '    {\n' +
+                '      "url": "https://{box-upload-server}/api",\n' +
+                '      "description": "Upload API server",\n' +
+                '      "variables": {\n' +
+                '        "box-upload-server": {\n' +
+                '          "default": "upload.box.com",\n' +
+                '          "description": "The server for the upload session."\n' +
+                '        }\n' +
+                '      }\n' +
+                '    }\n' +
+                '  ],\n' +
+                '  "paths": {\n' +
+                '    "/files/upload_sessions": {\n' +
+                '      "servers": [\n' +
+                '        {\n' +
+                '          "url": "https://{box-upload-server}/api",\n' +
+                '          "variables": {\n' +
+                '            "box-upload-server": {\n' +
+                '              "default": "upload.box.com",\n' +
+                '              "description": "Path-level upload server."\n' +
+                '            }\n' +
+                '          }\n' +
+                '        }\n' +
+                '      ],\n' +
+                '      "get": {\n' +
+                '        "summary": "List upload sessions"\n' +
+                '      }\n' +
+                '    }\n' +
+                '  }\n' +
+                '}';
+
+            oaf.parse(jsonToParse);
+
+            var set = oaf.getTranslationSet();
+            expect(set).toBeTruthy();
+
+            expect(set.getBySource('The server for the upload session.')).toBeTruthy();
+            expect(set.getBySource('Path-level upload server.')).toBeTruthy();
+            expect(set.getBySource('Upload API server')).toBeTruthy();
+        });
+
+        test("ParseOneOfAndAnyOfTitlesAndDescriptions", function() {
+            expect.assertions(6);
+
+            var oaf = new OpenAPIFile({
+                project: p,
+                type: t,
+                pathName: 'i18n/openapi.json'
+            });
+            expect(oaf).toBeTruthy();
+
+            var jsonToParse = '{\n' +
+                '  "components": {\n' +
+                '    "schemas": {\n' +
+                '      "MetadataFilterValue": {\n' +
+                '        "oneOf": [\n' +
+                '          {\n' +
+                '            "type": "string",\n' +
+                '            "title": "Metadata field filter (string)",\n' +
+                '            "description": "Match a single metadata string value."\n' +
+                '          },\n' +
+                '          {\n' +
+                '            "type": "array",\n' +
+                '            "title": "Metadata field filter (multi-select)",\n' +
+                '            "description": "Specifies the values to match for a multiSelect metadata field."\n' +
+                '          }\n' +
+                '        ]\n' +
+                '      },\n' +
+                '      "SignerInput": {\n' +
+                '        "allOf": [\n' +
+                '          {\n' +
+                '            "type": "object",\n' +
+                '            "properties": {\n' +
+                '              "validation": {\n' +
+                '                "anyOf": [\n' +
+                '                  {\n' +
+                '                    "type": "string",\n' +
+                '                    "title": "Validation string",\n' +
+                '                    "description": "A validation expression."\n' +
+                '                  },\n' +
+                '                  {\n' +
+                '                    "type": "object",\n' +
+                '                    "title": "OpenAPI 3.0 null schema type",\n' +
+                '                    "description": "The definition for a null schema type in OpenAPI 3.0."\n' +
+                '                  }\n' +
+                '                ]\n' +
+                '              }\n' +
+                '            }\n' +
+                '          }\n' +
+                '        ]\n' +
+                '      }\n' +
+                '    }\n' +
+                '  }\n' +
+                '}';
+
+            oaf.parse(jsonToParse);
+
+            var set = oaf.getTranslationSet();
+            expect(set).toBeTruthy();
+
+            expect(set.getBySource('Metadata field filter (multi-select)')).toBeTruthy();
+            expect(set.getBySource('Specifies the values to match for a multiSelect metadata field.')).toBeTruthy();
+            expect(set.getBySource('OpenAPI 3.0 null schema type')).toBeTruthy();
+            expect(set.getBySource('The definition for a null schema type in OpenAPI 3.0.')).toBeTruthy();
+        });
+
         test("ParsePluralJson", function() {
             expect.assertions(16);
 
@@ -701,6 +889,223 @@ describe("openapifile", function() {
                 '        }\n' +
                 '    }\n' +
                 '}\n'
+
+            expect(actual).toBe(expected);
+        });
+
+        test("LocalizeTextSecuritySchemeAndComponentParameter", function() {
+            expect.assertions(2);
+
+            var oaf = new OpenAPIFile({
+                project: p,
+                type: t,
+                pathName: 'i18n/openapi.json'
+            });
+
+            expect(oaf).toBeTruthy();
+
+            var jsonToParse = '{\n' +
+                '  "components": {\n' +
+                '    "securitySchemes": {\n' +
+                '      "OAuth2Security": {\n' +
+                '        "type": "oauth2",\n' +
+                '        "description": "The access token received from the authorization server."\n' +
+                '      }\n' +
+                '    },\n' +
+                '    "parameters": {\n' +
+                '      "BoxVersionHeader": {\n' +
+                '        "name": "box-version",\n' +
+                '        "in": "header",\n' +
+                '        "description": "Version header."\n' +
+                '      }\n' +
+                '    }\n' +
+                '  }\n' +
+                '}\n';
+
+            oaf.parse(jsonToParse);
+
+            var translations = new TranslationSet();
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('The access token received from the authorization server.'),
+                source: 'The access token received from the authorization server.',
+                sourceLocale: 'en-US',
+                target: 'Токен доступа, полученный от сервера авторизации.',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('Version header.'),
+                source: 'Version header.',
+                sourceLocale: 'en-US',
+                target: 'Заголовок версии.',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+
+            var actual = oaf.localizeText(translations, 'ru-RU');
+            var expected = '{\n' +
+                '    "components": {\n' +
+                '        "securitySchemes": {\n' +
+                '            "OAuth2Security": {\n' +
+                '                "type": "oauth2",\n' +
+                '                "description": "Токен доступа, полученный от сервера авторизации."\n' +
+                '            }\n' +
+                '        },\n' +
+                '        "parameters": {\n' +
+                '            "BoxVersionHeader": {\n' +
+                '                "name": "box-version",\n' +
+                '                "in": "header",\n' +
+                '                "description": "Заголовок версии."\n' +
+                '            }\n' +
+                '        }\n' +
+                '    }\n' +
+                '}\n';
+
+            expect(actual).toBe(expected);
+        });
+
+        test("LocalizeTextServerVariablesAndOneOfAnyOf", function() {
+            expect.assertions(2);
+
+            var oaf = new OpenAPIFile({
+                project: p,
+                type: t,
+                pathName: 'i18n/openapi.json'
+            });
+
+            expect(oaf).toBeTruthy();
+
+            var jsonToParse = '{\n' +
+                '  "servers": [\n' +
+                '    {\n' +
+                '      "url": "https://{box-upload-server}/api",\n' +
+                '      "variables": {\n' +
+                '        "box-upload-server": {\n' +
+                '          "default": "upload.box.com",\n' +
+                '          "description": "The server for the upload session."\n' +
+                '        }\n' +
+                '      }\n' +
+                '    }\n' +
+                '  ],\n' +
+                '  "components": {\n' +
+                '    "schemas": {\n' +
+                '      "MetadataFilterValue": {\n' +
+                '        "oneOf": [\n' +
+                '          {\n' +
+                '            "type": "array",\n' +
+                '            "title": "Metadata field filter (multi-select)",\n' +
+                '            "description": "Specifies the values to match for a multiSelect metadata field."\n' +
+                '          }\n' +
+                '        ]\n' +
+                '      },\n' +
+                '      "SignerInput": {\n' +
+                '        "properties": {\n' +
+                '          "validation": {\n' +
+                '            "anyOf": [\n' +
+                '              {\n' +
+                '                "type": "object",\n' +
+                '                "title": "OpenAPI 3.0 null schema type",\n' +
+                '                "description": "The definition for a null schema type in OpenAPI 3.0."\n' +
+                '              }\n' +
+                '            ]\n' +
+                '          }\n' +
+                '        }\n' +
+                '      }\n' +
+                '    }\n' +
+                '  }\n' +
+                '}\n';
+
+            oaf.parse(jsonToParse);
+
+            var translations = new TranslationSet();
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('The server for the upload session.'),
+                source: 'The server for the upload session.',
+                sourceLocale: 'en-US',
+                target: 'Сервер для сеанса загрузки.',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('Metadata field filter (multi-select)'),
+                source: 'Metadata field filter (multi-select)',
+                sourceLocale: 'en-US',
+                target: 'Фильтр поля метаданных (мультивыбор)',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('Specifies the values to match for a multiSelect metadata field.'),
+                source: 'Specifies the values to match for a multiSelect metadata field.',
+                sourceLocale: 'en-US',
+                target: 'Указывает значения для сопоставления поля метаданных multiSelect.',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('OpenAPI 3.0 null schema type'),
+                source: 'OpenAPI 3.0 null schema type',
+                sourceLocale: 'en-US',
+                target: 'Тип схемы null OpenAPI 3.0',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+            translations.add(new ResourceString({
+                project: 'foo',
+                key: oaf.makeKey('The definition for a null schema type in OpenAPI 3.0.'),
+                source: 'The definition for a null schema type in OpenAPI 3.0.',
+                sourceLocale: 'en-US',
+                target: 'Определение типа схемы null в OpenAPI 3.0.',
+                targetLocale: 'ru-RU',
+                datatype: 'markdown'
+            }));
+
+            var actual = oaf.localizeText(translations, 'ru-RU');
+            var expected = '{\n' +
+                '    "servers": [\n' +
+                '        {\n' +
+                '            "url": "https://{box-upload-server}/api",\n' +
+                '            "variables": {\n' +
+                '                "box-upload-server": {\n' +
+                '                    "default": "upload.box.com",\n' +
+                '                    "description": "Сервер для сеанса загрузки."\n' +
+                '                }\n' +
+                '            }\n' +
+                '        }\n' +
+                '    ],\n' +
+                '    "components": {\n' +
+                '        "schemas": {\n' +
+                '            "MetadataFilterValue": {\n' +
+                '                "oneOf": [\n' +
+                '                    {\n' +
+                '                        "type": "array",\n' +
+                '                        "title": "Фильтр поля метаданных (мультивыбор)",\n' +
+                '                        "description": "Указывает значения для сопоставления поля метаданных multiSelect."\n' +
+                '                    }\n' +
+                '                ]\n' +
+                '            },\n' +
+                '            "SignerInput": {\n' +
+                '                "properties": {\n' +
+                '                    "validation": {\n' +
+                '                        "anyOf": [\n' +
+                '                            {\n' +
+                '                                "type": "object",\n' +
+                '                                "title": "Тип схемы null OpenAPI 3.0",\n' +
+                '                                "description": "Определение типа схемы null в OpenAPI 3.0."\n' +
+                '                            }\n' +
+                '                        ]\n' +
+                '                    }\n' +
+                '                }\n' +
+                '            }\n' +
+                '        }\n' +
+                '    }\n' +
+                '}\n';
 
             expect(actual).toBe(expected);
         });
