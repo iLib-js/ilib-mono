@@ -44,7 +44,7 @@
     "paths": {
       "type": "object",
       "additionalProperties": {
-        "$ref": "#/refs/methods"
+        "$ref": "#/refs/pathItem"
       }
     },
     "components": {
@@ -55,6 +55,9 @@
         },
         "schemas": {
           "$ref": "#/refs/schemas"
+        },
+        "parameters": {
+          "$ref": "#/refs/namedParameters"
         }
       }
     },
@@ -101,6 +104,18 @@
           "items": {
             "$ref": "#/refs/schema"
           }
+        },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/refs/schema"
+          }
+        },
+        "anyOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/refs/schema"
+          }
         }
       }
     },
@@ -138,11 +153,37 @@
           "items": {
             "$ref": "#/refs/property"
           }
+        },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/refs/property"
+          }
+        },
+        "anyOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/refs/property"
+          }
         }
       }
     },
-    "methods": {
+    "pathItem": {
       "type": "object",
+      "properties": {
+        "summary": {
+          "$ref": "#/refs/common/localizableString"
+        },
+        "description": {
+          "$ref": "#/refs/common/localizableString"
+        },
+        "servers": {
+          "$ref": "#/refs/servers"
+        },
+        "parameters": {
+          "$ref": "#/refs/parameters"
+        }
+      },
       "additionalProperties": {
         "$ref": "#/refs/method"
       }
@@ -178,20 +219,46 @@
       "properties": {
         "description": {
           "$ref": "#/refs/common/localizableString"
+        },
+        "variables": {
+          "$ref": "#/refs/serverVariables"
+        }
+      }
+    },
+    "serverVariables": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/refs/serverVariable"
+      }
+    },
+    "serverVariable": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "$ref": "#/refs/common/localizableString"
         }
       }
     },
     "parameters": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "description": {
-            "$ref": "#/refs/common/localizableString"
-          },
-          "schema": {
-            "$ref": "#/refs/schema"
-          }
+        "$ref": "#/refs/parameter"
+      }
+    },
+    "namedParameters": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/refs/parameter"
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "$ref": "#/refs/common/localizableString"
+        },
+        "schema": {
+          "$ref": "#/refs/schema"
         }
       }
     },
@@ -276,6 +343,18 @@
           "items": {
             "$ref": "#/refs/property"
           }
+        },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/refs/property"
+          }
+        },
+        "anyOf": {
+          "type": "array",
+          "items": {
+            "$ref": "#/refs/property"
+          }
         }
       }
     },
@@ -305,6 +384,9 @@
     "securitySchema": {
       "type": "object",
       "properties": {
+        "description": {
+          "$ref": "#/refs/common/localizableString"
+        },
         "flows": {
           "$ref": "#/refs/flows"
         }
