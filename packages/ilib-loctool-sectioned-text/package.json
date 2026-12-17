@@ -1,6 +1,6 @@
 {
     "name": "ilib-loctool-sectioned-text",
-    "version": "1.0.0",
+    "version": "0.0.0",
     "main": "lib/index.js",
     "description": "A loctool plugin that splits plain text or markdown-like files on section headers into one resource per section body",
     "types": "lib/index.d.ts",
