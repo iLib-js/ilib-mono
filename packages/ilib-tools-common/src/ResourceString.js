@@ -118,19 +118,20 @@ class ResourceString extends Resource {
 
     /**
      * Calculate a resource key string for this class of resource given the
-     * parameters.
+     * parameters. Trailing arguments are optional (callers often omit flavor,
+     * context, and sourceHash).
      *
-     * @param {String} project the project of the string
-     * @param {String} locale the locale of the string
-     * @param {String} reskey the key of the string
-     * @param {String} datatype the datatype of the string
-     * @param {String} flavor the flavor of the string
-     * @param {String} context the context of the string
-     * @param {String} sourceHash the sourceHash of the string
+     * @param {String=} project the project of the string
+     * @param {String=} locale the locale of the string
+     * @param {String=} reskey the key of the string
+     * @param {String=} datatype the datatype of the string
+     * @param {String=} flavor the flavor of the string
+     * @param {String=} context the context of the string
+     * @param {String=} sourceHash the sourceHash of the string
      * @static
      * @return {String} a hash key
      */
-    static hashKey(project, locale, reskey, datatype, flavor, context, sourceHash) {
+    static hashKey(project, locale, reskey, datatype, flavor = undefined, context = undefined, sourceHash = undefined) {
         const key = ["rs", project, locale, reskey, datatype, flavor, context, sourceHash].join("_");
         logger.trace("Hashkey is " + key);
         return key;
@@ -138,19 +139,20 @@ class ResourceString extends Resource {
 
     /**
      * Calculate a resource key string for this class of resource given the
-     * parameters.
+     * parameters. Trailing arguments are optional (callers often omit flavor,
+     * context, and sourceHash).
      *
-     * @param {String} project the project of the string
-     * @param {String} locale the locale of the string
-     * @param {String} reskey the key of the string
-     * @param {String} datatype the datatype of the string
-     * @param {String} flavor the flavor of the string
-     * @param {String} context the context of the string
-     * @param {String} sourceHash the sourceHash of the string
+     * @param {String=} project the project of the string
+     * @param {String=} locale the locale of the string
+     * @param {String=} reskey the key of the string
+     * @param {String=} datatype the datatype of the string
+     * @param {String=} flavor the flavor of the string
+     * @param {String=} context the context of the string
+     * @param {String=} sourceHash the sourceHash of the string
      * @static
      * @return {String} a hash key
      */
-    static cleanHashKey(project, locale, reskey, datatype, flavor, context, sourceHash) {
+    static cleanHashKey(project, locale, reskey, datatype, flavor = undefined, context = undefined, sourceHash = undefined) {
         const cleaned = reskey && reskey.replace(/\s+/g, " ").trim() || "";
         const key = ["rs", project, locale, cleaned, datatype, flavor, context, sourceHash].join("_");
         logger.trace("CleanHashkey is " + key);

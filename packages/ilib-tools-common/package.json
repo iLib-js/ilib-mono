@@ -3,10 +3,17 @@
     "version": "1.22.1",
     "main": "./lib/index.js",
     "module": "./src/index.js",
+    "types": "./types/index.d.ts",
     "exports": {
         ".": {
-            "import": "./src/index.js",
-            "require": "./lib/index.js"
+            "import": {
+                "types": "./types/index.d.ts",
+                "default": "./src/index.js"
+            },
+            "require": {
+                "types": "./types/index.d.ts",
+                "default": "./lib/index.js"
+            }
         }
     },
     "description": "Library of common classes and functions for the ilib command-line tools",
@@ -40,6 +47,7 @@
         }
     ],
     "files": [
+        "types",
         "src",
         "lib",
         "README.md",
@@ -53,16 +61,17 @@
         "node": ">=12 <27"
     },
     "scripts": {
-        "build": "pnpm build:data ; pnpm build:prod",
+        "build": "pnpm build:data ; pnpm build:prod ; pnpm types",
         "build:prod": "grunt babel --mode=prod && pnpm build:pkg",
         "build:dev": "grunt babel --mode=dev && pnpm build:pkg",
         "build:pkg": "echo '{\"type\": \"commonjs\"}' > lib/package.json",
         "build:data": "node --experimental-vm-modules ./scripts/genPluralCategories.mjs",
+        "types": "tsc -p tsconfig.types.json",
         "coverage": "pnpm test --coverage",
         "test": "LANG=en_US.UTF8 node --experimental-vm-modules node_modules/jest/bin/jest.js --testEnvironment node",
         "test:watch": "pnpm test:jest --watch",
         "debug": "LANG=en_US.UTF8 node --experimental-vm-modules --inspect-brk node_modules/jest/bin/jest.js -i --testEnvironment node",
-        "clean": "git clean -f -d src test; rm -rf lib",
+        "clean": "git clean -f -d src test; rm -rf lib types",
         "doc": "mkdir -p docs && jsdoc2md -c jsdoc.json --separators --source src/* -m table > docs/ilibToolsCommon.md && pnpm doc:html",
         "doc:html": "jsdoc -c jsdoc.json"
     },
@@ -88,7 +97,8 @@
         "jsdoc-to-markdown": "^8.0.1",
         "load-grunt-tasks": "^5.1.0",
         "npm-run-all": "^4.1.5",
-        "semver": "^7.6.2"
+        "semver": "^7.6.2",
+        "typescript": "^5.9.2"
     },
     "dependencies": {
         "@log4js-node/log4js-api": "^1.0.2",

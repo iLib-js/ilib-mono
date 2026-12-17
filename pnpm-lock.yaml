@@ -1599,7 +1599,7 @@ importers:
         version: 3.2.0
       grunt-contrib-nodeunit:
         specifier: ^4.0.0
-        version: 4.0.0(typescript@7.0.2)
+        version: 4.0.0(typescript@3.9.10)
       grunt-contrib-uglify:
         specifier: ^5.2.2
         version: 5.2.2
@@ -3544,6 +3544,9 @@ importers:
       semver:
         specifier: ^7.6.2
         version: 7.8.0
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
 
   packages/ilib-tree-node:
     devDependencies:
@@ -17596,9 +17599,9 @@ snapshots:
       hooker: 0.2.3
       jshint: 2.13.6
 
-  grunt-contrib-nodeunit@4.0.0(typescript@7.0.2):
+  grunt-contrib-nodeunit@4.0.0(typescript@3.9.10):
     dependencies:
-      nodeunit-x: 0.15.0(typescript@7.0.2)
+      nodeunit-x: 0.15.0(typescript@3.9.10)
     transitivePeerDependencies:
       - flow-remove-types
       - supports-color
@@ -20674,10 +20677,10 @@ snapshots:
       socks: 1.1.9
     optional: true
 
-  nodeunit-x@0.15.0(typescript@7.0.2):
+  nodeunit-x@0.15.0(typescript@3.9.10):
     dependencies:
       ejs: 3.1.10
-      tap: 15.2.3(typescript@7.0.2)
+      tap: 15.2.3(typescript@3.9.10)
     transitivePeerDependencies:
       - flow-remove-types
       - supports-color
@@ -22351,7 +22354,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  tap@15.2.3(typescript@7.0.2):
+  tap@15.2.3(typescript@3.9.10):
     dependencies:
       chokidar: 3.6.0
       coveralls: 3.1.1
@@ -22376,7 +22379,7 @@ snapshots:
       tcompare: 5.0.7
       which: 2.0.2
     optionalDependencies:
-      typescript: 7.0.2
+      typescript: 3.9.10
     transitivePeerDependencies:
       - supports-color
 
