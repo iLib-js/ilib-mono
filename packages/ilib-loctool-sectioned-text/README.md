@@ -35,6 +35,8 @@ In `project.json`:
 }
 ```
 
+See the [sample README](./samples/sectioned-text/README.md) for a runnable example (What’s New + App Store listing with different datatypes).
+
 | Setting | Where | Meaning |
 | ------- | ----- | ------- |
 | `sectionHeaderRegex` | plugin or mapping | Regex that finds section headers. Mapping wins over plugin; plugin default is markdown ATX (`# …`). |
@@ -44,10 +46,6 @@ In `project.json`:
 | `datatypes` | mapping | Map of **section-key regex → datatype**. Entries are tried **in the order they appear in the config**; first match wins. Put a catch-all last for the default, e.g. `".*": "x-android-appstore"`. If nothing matches, mapping `datatype` is used, then the plugin default `x-sectioned-text`. |
 
 Length limits are **not** configured here. Stamp datatypes onto resources, then configure `resource-max-length` in the linter by datatype (one extracted XLIFF contains all resources).
-
-## Implementation status
-
-This package is introduced in stacked PRs: scaffolding and docs first, then `SectionedTextFileType`, then `SectionedTextFile`, then the sample and e2e tests.
 
 ## Development
 
