@@ -233,7 +233,9 @@ export class SectionedTextFileType implements FileType {
     }
 
     private static readonly defaultPathMappings: Record<string, SectionedTextMapping> = {
-        "**/*.{md,txt}": {
+        // .txt only so this plugin does not claim every markdown file when
+        // used alongside ilib-loctool-markdown (or similar). Map `.md` explicitly.
+        "**/*.txt": {
             template: "[dir]/[locale]/[filename]",
         },
     };

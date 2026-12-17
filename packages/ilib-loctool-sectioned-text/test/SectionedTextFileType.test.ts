@@ -168,18 +168,16 @@ describe("SectionedTextFileType", () => {
 
         test("should fall back to the plugin default with default mappings", () => {
             const fileType = createFileType(projectWithDefaultMappings);
-            expect(fileType.getDatatypeForKey("notes/Android.md", "# Android 7.3")).toBe(
+            expect(fileType.getDatatypeForKey("notes/Android.txt", "# Android 7.3")).toBe(
                 "x-sectioned-text"
             );
         });
     });
 
     describe("getMappingForPath", () => {
-        test("should return the default mapping for md paths", () => {
+        test("should not claim md paths with the default txt-only mapping", () => {
             const fileType = createFileType(projectWithDefaultMappings);
-            expect(fileType.getMappingForPath("notes/Android.md")).toEqual({
-                template: "[dir]/[locale]/[filename]",
-            });
+            expect(fileType.getMappingForPath("notes/Android.md")).toBeUndefined();
         });
 
         test("should return the default mapping for txt paths", () => {
@@ -209,9 +207,9 @@ describe("SectionedTextFileType", () => {
     });
 
     describe("handles", () => {
-        test("should handle markdown paths with default mappings", () => {
+        test("should not handle markdown paths with default txt-only mappings", () => {
             const fileType = createFileType(projectWithDefaultMappings);
-            expect(fileType.handles("notes/Android.md")).toBe(true);
+            expect(fileType.handles("notes/Android.md")).toBe(false);
         });
 
         test("should handle txt paths with default mappings", () => {
