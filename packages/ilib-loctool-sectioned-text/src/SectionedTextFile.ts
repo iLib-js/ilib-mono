@@ -48,6 +48,14 @@ export class SectionedTextFile implements File {
     }
 
     /**
+     * Resource key for a section: project-relative path (slashes → `_`) + `_` + header.
+     * Keeps loctool's hashKey unchanged while avoiding cross-file header collisions.
+     */
+    private makeResourceKey(header: string): string {
+        return `${this.pathInProject.replace(/[/\\]/g, "_")}_${header}`;
+    }
+
+    /**
      * Split file contents on the configured section-header regex.
      * Each match is a section key; text until the next match (or EOF) is the body.
      */
@@ -79,7 +87,10 @@ export class SectionedTextFile implements File {
             return {
                 header,
                 resource: this.type.newResource({
-                    key: header,
+                    // Path-prefixed so identical headers in different files do not collide
+                    // in loctool's hashKey (project+locale+key+datatype). Headers are
+                    // assumed unique within a single file.
+                    key: this.makeResourceKey(header),
                     source: body,
                     pathName: this.pathInProject,
                     index: this.resourceIndex++,

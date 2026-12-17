@@ -97,6 +97,11 @@ function createContext(
     return { project, fileType, file };
 }
 
+/** Matches SectionedTextFile.makeResourceKey: path slashes → `_`, then `_` + header. */
+function resourceKey(pathInProject: string, header: string): string {
+    return `${pathInProject.replace(/[/\\]/g, "_")}_${header}`;
+}
+
 function newTranslationSet(project: TestContext["project"]): TranslationSet {
     return project.getAPI().newTranslationSet(project.getSourceLocale()) as TranslationSet;
 }
@@ -190,16 +195,30 @@ describe("SectionedTextFile", () => {
             const resources = file.getTranslationSet().getAll();
             expectAllResourceStrings(resources);
             expect(resources).toHaveLength(2);
-            expect(resources[0].getKey()).toBe("# Android 7.9");
+            expect(resources[0].getKey()).toBe(resourceKey("Android.md", "# Android 7.9"));
             expect(resources[0].getSource()).toBe("\n- New feature A\n- Bug fix B\n\n");
             expect(resources[0].getSourceLocale()).toBe("en-US");
             expect(resources[0].getPath()).toBe("Android.md");
             expect(resources[0].getDataType()).toBe("x-sectioned-text");
-            expect(resources[1].getKey()).toBe("# Android 7.8");
+            expect(resources[1].getKey()).toBe(resourceKey("Android.md", "# Android 7.8"));
             expect(resources[1].getSource()).toBe("\n- Older feature C\n");
             expect(resources[1].getSourceLocale()).toBe("en-US");
             expect(resources[1].getPath()).toBe("Android.md");
             expect(resources[1].getDataType()).toBe("x-sectioned-text");
+        });
+
+        test("should prefix keys with the path so identical headers in different files do not collide", () => {
+            const android = createContext("Android.md");
+            const notes = createContext("notes.txt");
+            android.file.extract();
+            notes.file.extract();
+
+            const androidKeys = android.file.getTranslationSet().getAll().map((r) => r.getKey());
+            const notesKeys = notes.file.getTranslationSet().getAll().map((r) => r.getKey());
+
+            expect(androidKeys[0]).toBe(resourceKey("Android.md", "# Android 7.9"));
+            expect(notesKeys[0]).toBe(resourceKey("notes.txt", "# Notes 1"));
+            expect(new Set([...androidKeys, ...notesKeys]).size).toBe(androidKeys.length + notesKeys.length);
         });
 
         test("should extract a single section file", () => {
@@ -209,7 +228,7 @@ describe("SectionedTextFile", () => {
             const resources = file.getTranslationSet().getAll();
             expectAllResourceStrings(resources);
             expect(resources).toHaveLength(1);
-            expect(resources[0].getKey()).toBe("# Android 8.0");
+            expect(resources[0].getKey()).toBe(resourceKey("single-section.md", "# Android 8.0"));
             expect(resources[0].getSource()).toBe("\n- Only one section\n");
         });
 
@@ -232,9 +251,9 @@ describe("SectionedTextFile", () => {
             const resources = file.getTranslationSet().getAll();
             expectAllResourceStrings(resources);
             expect(resources).toHaveLength(2);
-            expect(resources[0].getKey()).toBe("# Section One");
+            expect(resources[0].getKey()).toBe(resourceKey("preamble-and-sections.md", "# Section One"));
             expect(resources[0].getSource()).toBe("\nBody one.\n\n");
-            expect(resources[1].getKey()).toBe("# Section Two");
+            expect(resources[1].getKey()).toBe(resourceKey("preamble-and-sections.md", "# Section Two"));
             expect(resources[1].getSource()).toBe("\nBody two.\n");
         });
 
@@ -245,9 +264,9 @@ describe("SectionedTextFile", () => {
             const resources = file.getTranslationSet().getAll();
             expectAllResourceStrings(resources);
             expect(resources).toHaveLength(2);
-            expect(resources[0].getKey()).toBe("# Notes 1");
+            expect(resources[0].getKey()).toBe(resourceKey("notes.txt", "# Notes 1"));
             expect(resources[0].getSource()).toBe("\nFirst note body.\n\n");
-            expect(resources[1].getKey()).toBe("# Notes 2");
+            expect(resources[1].getKey()).toBe(resourceKey("notes.txt", "# Notes 2"));
             expect(resources[1].getSource()).toBe("\nSecond note body.\n");
         });
 
@@ -264,8 +283,8 @@ describe("SectionedTextFile", () => {
             const resources = file.getTranslationSet().getAll();
             expectAllResourceStrings(resources);
             expect(resources).toHaveLength(2);
-            expect(resources[0].getKey()).toBe("# Android 7.9");
-            expect(resources[1].getKey()).toBe("# Android 7.8");
+            expect(resources[0].getKey()).toBe(resourceKey("Android.md", "# Android 7.9"));
+            expect(resources[1].getKey()).toBe(resourceKey("Android.md", "# Android 7.8"));
         });
 
         test("should use a mapping-level sectionHeaderRegex and datatype", () => {
@@ -311,9 +330,9 @@ describe("SectionedTextFile", () => {
 
             const resources = file.getTranslationSet().getAll();
             expectAllResourceStrings(resources);
-            expect(resources[0].getKey()).toBe("# Android 7.9");
+            expect(resources[0].getKey()).toBe(resourceKey("Android.md", "# Android 7.9"));
             expect(resources[0].getDataType()).toBe("x-android-whatsnew-current");
-            expect(resources[1].getKey()).toBe("# Android 7.8");
+            expect(resources[1].getKey()).toBe(resourceKey("Android.md", "# Android 7.8"));
             expect(resources[1].getDataType()).toBe("x-android-whatsnew");
         });
 
@@ -369,25 +388,25 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: "\n- Nouvelle fonctionnalité A\n- Correction B\n\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Android 7.8",
+                key: resourceKey("Android.md", "# Android 7.8"),
                 source: "\n- Older feature C\n",
                 target: "\n- Ancienne fonctionnalité C\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: "\n- Neues Feature A\n- Bugfix B\n\n",
                 targetLocale: "de-DE",
             });
             addTranslation(project, translations, {
-                key: "# Android 7.8",
+                key: resourceKey("Android.md", "# Android 7.8"),
                 source: "\n- Older feature C\n",
                 target: "\n- Älteres Feature C\n",
                 targetLocale: "de-DE",
@@ -405,13 +424,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: "\n- Nouvelle fonctionnalité A\n- Correction B\n\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Android 7.8",
+                key: resourceKey("Android.md", "# Android 7.8"),
                 source: "\n- Older feature C\n",
                 target: "\n- Ancienne fonctionnalité C\n",
                 targetLocale: "fr-FR",
@@ -434,7 +453,7 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: "\n- Nouvelle fonctionnalité A\n- Correction B\n\n",
                 targetLocale: "fr-FR",
@@ -458,13 +477,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: "\n- FR 7.9\n\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Android 7.8",
+                key: resourceKey("Android.md", "# Android 7.8"),
                 source: "\n- Older feature C\n",
                 target: "\n- FR 7.8\n",
                 targetLocale: "fr-FR",
@@ -494,13 +513,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Section One",
+                key: resourceKey("preamble-and-sections.md", "# Section One"),
                 source: "\nBody one.\n\n",
                 target: "\nCorps un.\n\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Section Two",
+                key: resourceKey("preamble-and-sections.md", "# Section Two"),
                 source: "\nBody two.\n",
                 target: "\nCorps deux.\n",
                 targetLocale: "fr-FR",
@@ -521,13 +540,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: "\n- FR body\n\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Android 7.8",
+                key: resourceKey("Android.md", "# Android 7.8"),
                 source: "\n- Older feature C\n",
                 target: "\n- FR older\n",
                 targetLocale: "fr-FR",
@@ -544,13 +563,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Notes 1",
+                key: resourceKey("notes.txt", "# Notes 1"),
                 source: "\nFirst note body.\n\n",
                 target: "\nPremier corps.\n\n",
                 targetLocale: "fr-FR",
             });
             addTranslation(project, translations, {
-                key: "# Notes 2",
+                key: resourceKey("notes.txt", "# Notes 2"),
                 source: "\nSecond note body.\n",
                 target: "\nDeuxième corps.\n",
                 targetLocale: "fr-FR",
@@ -575,7 +594,7 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(project);
             addTranslation(project, translations, {
-                key: "# Android 8.0",
+                key: resourceKey("single-section.md", "# Android 8.0"),
                 source: "\n- Only one section\n",
                 target: "\n- Une seule section\n",
                 targetLocale: "fr-FR",
@@ -629,7 +648,7 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(ctx.project);
             addTranslation(ctx.project, translations, {
-                key: "# Android 8.0",
+                key: resourceKey("single-section.md", "# Android 8.0"),
                 source: englishSource,
                 target: simplifiedTarget,
                 targetLocale: "zh-Hans-CN",
@@ -664,7 +683,7 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(ctx.project);
             addTranslation(ctx.project, translations, {
-                key: "# Android 8.0",
+                key: resourceKey("single-section.md", "# Android 8.0"),
                 source: englishSource,
                 target: simplifiedTarget,
                 targetLocale: "zh-Hans-CN",
@@ -691,13 +710,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(ctx.project);
             addTranslation(ctx.project, translations, {
-                key: "# Android 7.9",
+                key: resourceKey("Android.md", "# Android 7.9"),
                 source: "\n- New feature A\n- Bug fix B\n\n",
                 target: simplified["# Android 7.9"],
                 targetLocale: "zh-Hans-CN",
             });
             addTranslation(ctx.project, translations, {
-                key: "# Android 7.8",
+                key: resourceKey("Android.md", "# Android 7.8"),
                 source: "\n- Older feature C\n",
                 target: simplified["# Android 7.8"],
                 targetLocale: "zh-Hans-CN",
@@ -717,13 +736,13 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(ctx.project);
             addTranslation(ctx.project, translations, {
-                key: "# Android 8.0",
+                key: resourceKey("single-section.md", "# Android 8.0"),
                 source: "\n- Only one section\n",
                 target: "\n- 只是一个部分\n",
                 targetLocale: "zh-Hans-CN",
             });
             addTranslation(ctx.project, translations, {
-                key: "# Android 8.0",
+                key: resourceKey("single-section.md", "# Android 8.0"),
                 source: "\n- Only one section\n",
                 target: "\n- 明確的繁體覆寫\n",
                 targetLocale: "zh-Hant-TW",
@@ -742,7 +761,7 @@ describe("SectionedTextFile", () => {
 
             const translations = newTranslationSet(ctx.project);
             addTranslation(ctx.project, translations, {
-                key: "# Android 8.0",
+                key: resourceKey("single-section.md", "# Android 8.0"),
                 source: "\n- Only one section\n",
                 target: "\n- Explicit pseudo override\n",
                 targetLocale: "zxx-XX",
