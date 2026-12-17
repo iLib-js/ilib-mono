@@ -4,12 +4,12 @@ export default TranslationSet;
  * a project.
  *
  * @constructor
- * @param {String} sourceLocale the source locale for this set
+ * @param {String=} sourceLocale the source locale for this set; defaults to `"zxx-XX"`
  * @param {Object=} options options controlling this set
  */
 declare class TranslationSet {
-    constructor(sourceLocale: any);
-    sourceLocale: any;
+    constructor(sourceLocale?: string);
+    sourceLocale: string;
     resources: any[];
     byHashKey: {};
     byCleanHashKey: {};

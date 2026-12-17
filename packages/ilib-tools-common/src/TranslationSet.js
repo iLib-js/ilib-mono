@@ -26,11 +26,11 @@ const logger = log4js.getLogger("tools-common.TranslationSet");
  * a project.
  *
  * @constructor
- * @param {String} sourceLocale the source locale for this set
+ * @param {String=} sourceLocale the source locale for this set; defaults to `"zxx-XX"`
  * @param {Object=} options options controlling this set
  */
 class TranslationSet {
-    constructor(sourceLocale) {
+    constructor(sourceLocale = "zxx-XX") {
         this.sourceLocale = sourceLocale || "zxx-XX";
 
         this.resources = [];
