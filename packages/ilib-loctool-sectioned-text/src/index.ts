@@ -15,5 +15,10 @@
  * limitations under the License.
  */
 
-// Plugin implementation lands in follow-up PRs (FileType, then File).
-export {};
+import type { Plugin } from "loctool";
+import SectionedTextFileType from "./SectionedTextFileType";
+
+// loctool plugin entrypoint
+const plugin: Plugin = SectionedTextFileType;
+
+export = plugin;
