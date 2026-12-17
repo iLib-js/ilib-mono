@@ -99,13 +99,7 @@ export class PendoXliffFileType implements FileType {
 
         // per convention, only pick files which match project's source locale
         // (this is done to avoid processing files which are already localized)
-        /* eslint-disable-next-line
-         @typescript-eslint/no-unsafe-assignment,
-         @typescript-eslint/no-unsafe-call,
-         @typescript-eslint/no-explicit-any,
-         @typescript-eslint/no-unsafe-member-access -- yet undocumented utility method,
-         signature based on https://github.com/iLib-js/ilib-loctool-tap-i18n/blob/7585e97497e16475bfce1fc034caf0c7716229e1/YamlFileType.js#L122 */
-        const fileLocale: string = (this.loctoolAPI.utils as any).getLocaleFromPath(
+        const fileLocale = this.loctoolAPI.utils.getLocaleFromPath(
             pathMapping.template,
             pathInProject
         );
@@ -198,11 +192,13 @@ export class PendoXliffFileType implements FileType {
     /**
      * Retrieves a specific section of the current plugin configuration from project config.
      */
-    private getPluginConfig(section: string) {
+    private getPluginConfig(section: string): unknown {
         // config access based on https://github.com/iLib-js/ilib-loctool-tap-i18n/blob/7585e97497e16475bfce1fc034caf0c7716229e1/YamlFileType.js#L77-L84
-        // @ts-expect-error -- undocumented
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- undocumented
-        return this.project.settings?.[PendoXliffFileType.pluginConfigSectionId]?.[section] as unknown;
+        const pluginSettings = this.project.settings?.[PendoXliffFileType.pluginConfigSectionId];
+        if (!pluginSettings || typeof pluginSettings !== "object") {
+            return undefined;
+        }
+        return (pluginSettings as Record<string, unknown>)[section];
     }
 
     /**
@@ -292,26 +288,12 @@ export class PendoXliffFileType implements FileType {
      * Given a target locale (as provided by loctool), return the locale that should be used in the output file.
      */
     private getOuputLocale(loctoolLocale: string): string {
-        // config access based on https://github.com/iLib-js/ilib-loctool-tap-i18n/blob/7585e97497e16475bfce1fc034caf0c7716229e1/YamlFileType.js#L77-L84
-        // except that localeMap is in root "settings" section rather than in the plugin-specific one
-        // @ts-expect-error -- undocumented
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- undocumented
-        const localeMap = this.project.settings?.localeMap as unknown;
-
-        // if there is a locale mapping, use it
-        if (
-            localeMap &&
-            typeof localeMap === "object" &&
-            loctoolLocale in localeMap &&
-            // @ts-expect-error -- undocumented
-            typeof localeMap[loctoolLocale] === "string" &&
-            // @ts-expect-error -- undocumented
-            localeMap[loctoolLocale].length > 0
-        ) {
-            // @ts-expect-error -- undocumented
-            return localeMap[loctoolLocale];
+        // localeMap lives in the root "settings" section rather than the plugin-specific one
+        // (same pattern as https://github.com/iLib-js/ilib-loctool-tap-i18n/blob/7585e97497e16475bfce1fc034caf0c7716229e1/YamlFileType.js#L77-L84)
+        const mapped = this.project.settings?.localeMap?.[loctoolLocale];
+        if (typeof mapped === "string" && mapped.length > 0) {
+            return mapped;
         }
-
         return loctoolLocale;
     }
 
