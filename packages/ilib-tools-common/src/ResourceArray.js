@@ -316,12 +316,16 @@ class ResourceArray extends Resource {
 
     /**
      * Calculate a resource key string for this class of resource given the
-     * parameters.
+     * parameters. All arguments are optional for call-site flexibility.
      *
+     * @param {String=} project the project of the array
+     * @param {String=} context the context of the array
+     * @param {String=} locale the locale of the array
+     * @param {String=} reskey the key of the array
      * @static
      * @return {String} a hash key
      */
-    static hashKey(project, context, locale, reskey) {
+    static hashKey(project = undefined, context = undefined, locale = undefined, reskey = undefined) {
         const key = ["ra", project, context, locale, reskey].join("_");
         logger.trace("Hashkey is " + key);
         return key;

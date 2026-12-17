@@ -6,34 +6,36 @@ export default ResourceString;
 declare class ResourceString extends Resource {
     /**
      * Calculate a resource key string for this class of resource given the
-     * parameters.
+     * parameters. Trailing arguments are optional (callers often omit flavor,
+     * context, and sourceHash).
      *
-     * @param {String} project the project of the string
-     * @param {String} locale the locale of the string
-     * @param {String} reskey the key of the string
-     * @param {String} datatype the datatype of the string
-     * @param {String} flavor the flavor of the string
-     * @param {String} context the context of the string
-     * @param {String} sourceHash the sourceHash of the string
+     * @param {String=} project the project of the string
+     * @param {String=} locale the locale of the string
+     * @param {String=} reskey the key of the string
+     * @param {String=} datatype the datatype of the string
+     * @param {String=} flavor the flavor of the string
+     * @param {String=} context the context of the string
+     * @param {String=} sourceHash the sourceHash of the string
      * @static
      * @return {String} a hash key
      */
-    static hashKey(project: string, locale: string, reskey: string, datatype: string, flavor: string, context: string, sourceHash: string): string;
+    static hashKey(project?: string | undefined, locale?: string | undefined, reskey?: string | undefined, datatype?: string | undefined, flavor?: string | undefined, context?: string | undefined, sourceHash?: string | undefined): string;
     /**
      * Calculate a resource key string for this class of resource given the
-     * parameters.
+     * parameters. Trailing arguments are optional (callers often omit flavor,
+     * context, and sourceHash).
      *
-     * @param {String} project the project of the string
-     * @param {String} locale the locale of the string
-     * @param {String} reskey the key of the string
-     * @param {String} datatype the datatype of the string
-     * @param {String} flavor the flavor of the string
-     * @param {String} context the context of the string
-     * @param {String} sourceHash the sourceHash of the string
+     * @param {String=} project the project of the string
+     * @param {String=} locale the locale of the string
+     * @param {String=} reskey the key of the string
+     * @param {String=} datatype the datatype of the string
+     * @param {String=} flavor the flavor of the string
+     * @param {String=} context the context of the string
+     * @param {String=} sourceHash the sourceHash of the string
      * @static
      * @return {String} a hash key
      */
-    static cleanHashKey(project: string, locale: string, reskey: string, datatype: string, flavor: string, context: string, sourceHash: string): string;
+    static cleanHashKey(project?: string | undefined, locale?: string | undefined, reskey?: string | undefined, datatype?: string | undefined, flavor?: string | undefined, context?: string | undefined, sourceHash?: string | undefined): string;
     /**
      * Construct a new ResourceString instance. The props may contain any
      * of properties from the Resource constructor and additionally,

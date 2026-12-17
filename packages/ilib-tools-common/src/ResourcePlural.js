@@ -324,12 +324,16 @@ class ResourcePlural extends Resource {
 
     /**
      * Calculate a resource key string for this category of resource given the
-     * parameters.
+     * parameters. All arguments are optional for call-site flexibility.
      *
+     * @param {String=} project the project of the plural
+     * @param {String=} context the context of the plural
+     * @param {String=} locale the locale of the plural
+     * @param {String=} reskey the key of the plural
      * @static
      * @return {String} a hash key
      */
-    static hashKey(project, context, locale, reskey) {
+    static hashKey(project = undefined, context = undefined, locale = undefined, reskey = undefined) {
         const key = ["rp", project, context, locale, reskey].join("_");
         logger.trace("Hashkey is " + key);
         return key;
