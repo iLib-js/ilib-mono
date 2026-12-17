@@ -147,6 +147,36 @@ class Resource {
     resfile;
 
     /**
+     * The project that this resource is in.
+     * @type {string|undefined}
+     */
+    project;
+
+    /**
+     * The source locale of this resource.
+     * @type {string|undefined}
+     */
+    sourceLocale;
+
+    /**
+     * The target locale of this resource.
+     * @type {string|undefined}
+     */
+    targetLocale;
+
+    /**
+     * Path to the file where this resource was extracted from.
+     * @type {string}
+     */
+    pathName;
+
+    /**
+     * True when this resource has been modified since it was loaded or last cleared.
+     * @type {boolean}
+     */
+    dirty;
+
+    /**
      * Construct a new Resource instance.
      * The props may contain any
      * of the following properties:
@@ -163,6 +193,7 @@ class Resource {
      * if this property is not specified is undefined, meaning no
      * context.
      * @param {string} [props.sourceLocale] the locale of the source resource.
+     * @param {string} [props.locale] alias for sourceLocale (legacy)
      * @param {string} [props.targetLocale] the locale of the target resource.
      * @param {string} [props.key] the unique key of this string, which should include the context
      * of the string
@@ -682,8 +713,8 @@ class Resource {
      * line number and character within that line where the representation of the resource
      * instance starts.
      *
-     * @returns {Location|undefined} the location information, or undefined if no location
-     * information is available
+     * @returns {import('./Location.js').LocationInfo|undefined} the location coordinates,
+     * or undefined if no location information is available
      */
     getLocation() {
         return this.location?.getLocation();

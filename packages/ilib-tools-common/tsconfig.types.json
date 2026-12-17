@@ -1,0 +1,16 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": false,
+        "declaration": true,
+        "emitDeclarationOnly": true,
+        "rootDir": "src",
+        "declarationDir": "types",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "target": "ES2020",
+        "skipLibCheck": true,
+        "strict": false
+    },
+    "include": ["src/**/*.js"]
+}
