@@ -172,6 +172,34 @@ describe("SectionedTextFileType", () => {
                 "x-sectioned-text"
             );
         });
+
+        test("should throw a clear error when a datatypes key is not a valid regex", () => {
+            const project = new CustomProject(
+                {
+                    sourceLocale: "en-US",
+                    id: "sectioned-text-test",
+                    plugins: [],
+                },
+                "./testfiles",
+                {
+                    locales: ["fr-FR"],
+                    sectionedText: {
+                        mappings: {
+                            "**/*.txt": {
+                                template: "[dir]/[locale]/[filename]",
+                                datatypes: {
+                                    "[unterminated": "x-bad",
+                                },
+                            },
+                        },
+                    },
+                }
+            );
+            const fileType = createFileType(project);
+            expect(() => fileType.getDatatypeForKey("notes.txt", "# Other")).toThrow(
+                /Path mapping for pattern \*\*\/\*\.txt: datatypes key "\[unterminated" is not a valid regex/
+            );
+        });
     });
 
     describe("getMappingForPath", () => {

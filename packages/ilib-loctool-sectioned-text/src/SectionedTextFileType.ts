@@ -34,9 +34,7 @@ export class SectionedTextFileType implements FileType {
         this.pseudo = this.loctoolAPI.newTranslationSet(project.getSourceLocale());
         this.pseudos = {};
 
-        // @ts-expect-error -- undocumented project.settings
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- undocumented
-        const locales = this.project.settings?.locales as string[] | undefined;
+        const locales = this.project.settings?.locales;
         if (locales) {
             for (const locale of locales) {
                 const pseudo = this.loctoolAPI.getPseudoBundle(locale, this, project) as PseudoBundle | undefined;
@@ -54,6 +52,15 @@ export class SectionedTextFileType implements FileType {
     readonly pseudos: Record<string, PseudoBundle>;
 
     private readonly pseudo: TranslationSet;
+
+    /**
+     * Compiled `datatypes` key regexes, keyed by the mapping object from config.
+     * Populated in {@link validateMapping} so invalid patterns fail at config time.
+     */
+    private readonly compiledDatatypesByMapping = new WeakMap<
+        SectionedTextMapping,
+        Array<{ regex: RegExp; datatype: string }>
+    >();
 
     private static readonly extensions = [".md", ".txt"];
     getExtensions(): string[] {
@@ -152,9 +159,10 @@ export class SectionedTextFileType implements FileType {
     getDatatypeForKey(pathInProject: string, key: string): string {
         const mapping = this.getMappingForPath(pathInProject);
         if (mapping?.datatypes) {
-            // Object key order follows insertion order in the project.json object.
-            for (const [pattern, datatype] of Object.entries(mapping.datatypes)) {
-                if (new RegExp(pattern).test(key)) {
+            const compiled = this.compiledDatatypesByMapping.get(mapping) ?? [];
+            // Insertion order from project.json is preserved in the compiled list.
+            for (const { regex, datatype } of compiled) {
+                if (regex.test(key)) {
                     return datatype;
                 }
             }
@@ -171,12 +179,7 @@ export class SectionedTextFileType implements FileType {
             return false;
         }
 
-        /* eslint-disable-next-line
-         @typescript-eslint/no-unsafe-assignment,
-         @typescript-eslint/no-unsafe-call,
-         @typescript-eslint/no-explicit-any,
-         @typescript-eslint/no-unsafe-member-access -- undocumented loctool utils.getLocaleFromPath */
-        const fileLocale: string = (this.loctoolAPI.utils as any).getLocaleFromPath(
+        const fileLocale = this.loctoolAPI.utils.getLocaleFromPath(
             pathMapping.template,
             pathInProject
         );
@@ -225,11 +228,8 @@ export class SectionedTextFileType implements FileType {
      * True when this locale is the project's primary pseudo locale and nopseudo is set.
      */
     isNopseudoLocale(locale: string): boolean {
-        const projectWithExtras = this.project as Project & {
-            pseudoLocale?: string;
-            settings?: { nopseudo?: boolean };
-        };
-        return locale === projectWithExtras.pseudoLocale && !!projectWithExtras.settings?.nopseudo;
+        const projectWithExtras = this.project as Project & { pseudoLocale?: string };
+        return locale === projectWithExtras.pseudoLocale && !!this.project.settings?.nopseudo;
     }
 
     private static readonly defaultPathMappings: Record<string, SectionedTextMapping> = {
@@ -240,10 +240,12 @@ export class SectionedTextFileType implements FileType {
         },
     };
 
-    private getPluginConfig(section: string) {
-        // @ts-expect-error -- undocumented project.settings
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- undocumented
-        return this.project.settings?.[SectionedTextFileType.pluginConfigSectionId]?.[section] as unknown;
+    private getPluginConfig(section: string): unknown {
+        const pluginSettings = this.project.settings?.[SectionedTextFileType.pluginConfigSectionId];
+        if (!pluginSettings || typeof pluginSettings !== "object") {
+            return undefined;
+        }
+        return (pluginSettings as Record<string, unknown>)[section];
     }
 
     private getPathMappings(): Record<string, SectionedTextMapping> {
@@ -286,13 +288,23 @@ export class SectionedTextFileType implements FileType {
                     `Path mapping for pattern ${pattern}: datatypes must be an object of regex → datatype`
                 );
             }
+            const compiled: Array<{ regex: RegExp; datatype: string }> = [];
             for (const [keyPattern, datatype] of Object.entries(m.datatypes as Record<string, unknown>)) {
                 if (typeof datatype !== "string" || datatype.length === 0) {
                     throw new Error(
                         `Path mapping for pattern ${pattern}: datatypes["${keyPattern}"] must be a non-empty string`
                     );
                 }
+                try {
+                    compiled.push({ regex: new RegExp(keyPattern), datatype });
+                } catch (err) {
+                    const detail = err instanceof Error ? err.message : String(err);
+                    throw new Error(
+                        `Path mapping for pattern ${pattern}: datatypes key "${keyPattern}" is not a valid regex (${detail})`
+                    );
+                }
             }
+            this.compiledDatatypesByMapping.set(m as SectionedTextMapping, compiled);
         }
     }
 
@@ -326,23 +338,10 @@ export class SectionedTextFileType implements FileType {
     }
 
     private getOutputLocale(loctoolLocale: string): string {
-        // @ts-expect-error -- undocumented
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- undocumented
-        const localeMap = this.project.settings?.localeMap as unknown;
-
-        if (
-            localeMap &&
-            typeof localeMap === "object" &&
-            loctoolLocale in localeMap &&
-            // @ts-expect-error -- undocumented
-            typeof localeMap[loctoolLocale] === "string" &&
-            // @ts-expect-error -- undocumented
-            localeMap[loctoolLocale].length > 0
-        ) {
-            // @ts-expect-error -- undocumented
-            return localeMap[loctoolLocale];
+        const mapped = this.project.settings?.localeMap?.[loctoolLocale];
+        if (typeof mapped === "string" && mapped.length > 0) {
+            return mapped;
         }
-
         return loctoolLocale;
     }
 
