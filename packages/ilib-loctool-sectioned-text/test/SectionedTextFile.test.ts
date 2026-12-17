@@ -71,6 +71,8 @@ const defaultPseudoLocales = {
 } as const;
 
 function createProject(sourceLocale: string = "en-US", settings: ProjectSettings = {}): unknown {
+    // Plugin default mappings are **/*.txt only; File unit tests still use .md fixtures,
+    // so the harness maps both unless the caller supplies its own mappings.
     return new CustomProject(
         {
             sourceLocale,
@@ -83,6 +85,14 @@ function createProject(sourceLocale: string = "en-US", settings: ProjectSettings
             // zh-Hans-CN must be present alongside zh-Hant-* for traditional transliteration.
             locales: ["fr-FR", "de-DE", "zxx-XX", "zxx-Hans-XX", "zh-Hans-CN", "zh-Hant-TW", "zh-Hant-HK"],
             ...settings,
+            sectionedText: {
+                mappings: {
+                    "**/*.{md,txt}": {
+                        template: "[dir]/[locale]/[filename]",
+                    },
+                },
+                ...settings.sectionedText,
+            },
         }
     );
 }
