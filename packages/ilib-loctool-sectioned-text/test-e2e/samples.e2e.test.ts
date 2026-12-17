@@ -68,24 +68,24 @@ describe("samples", () => {
         resources.map((resource) => [resource.getKey(), resource])
       );
 
-      const android79 = byKey["# Android 7.9"];
+      const android79 = byKey["release-notes_en-US_Android.md_# Android 7.9"];
       expect(android79.getDataType()).toBe("x-android-whatsnew");
       expect(android79.getSource()).toBe("- New feature A\n- Bug fix B\n\n");
       expect(android79.getPath()).toBe("release-notes/en-US/Android.md");
       expect(android79.getSourceLocale()).toBe("en-US");
 
-      const android78 = byKey["# Android 7.8"];
+      const android78 = byKey["release-notes_en-US_Android.md_# Android 7.8"];
       expect(android78.getDataType()).toBe("x-android-whatsnew");
       expect(android78.getSource()).toBe("- Older feature C\n");
       expect(android78.getPath()).toBe("release-notes/en-US/Android.md");
 
-      const appName = byKey["# App Name (translator note: MAX 30 CHARACTERS)"];
+      const appName = byKey["release-notes_en-US_appstore.md_# App Name (translator note: MAX 30 CHARACTERS)"];
       expect(appName.getDataType()).toBe("x-android-appstore-name");
       expect(appName.getSource()).toBe("Box\n\n");
       expect(appName.getPath()).toBe("release-notes/en-US/appstore.md");
 
       const shortDescription =
-        byKey["# Short Description (translator note: MAX 80 CHARACTERS)"];
+        byKey["release-notes_en-US_appstore.md_# Short Description (translator note: MAX 80 CHARACTERS)"];
       expect(shortDescription.getDataType()).toBe("x-android-appstore-short");
       expect(shortDescription.getSource()).toBe(
         "The power of Content + AI with the Intelligent Content Management platform\n\n"
@@ -93,7 +93,7 @@ describe("samples", () => {
       expect(shortDescription.getPath()).toBe("release-notes/en-US/appstore.md");
 
       const fullDescription =
-        byKey["# Full Description (translator note: MAX 4000 CHARACTERS)"];
+        byKey["release-notes_en-US_appstore.md_# Full Description (translator note: MAX 4000 CHARACTERS)"];
       expect(fullDescription.getDataType()).toBe("x-android-appstore-full");
       expect(fullDescription.getPath()).toBe("release-notes/en-US/appstore.md");
       // Longer than the App Name (30) and Short Description (80) caps, under Full (4000).

@@ -2,7 +2,7 @@
 <xliff version="1.2">
   <file original="release-notes/en-US/Android.md" source-language="en-US" target-language="fr-FR" product-name="sectioned-text">
     <body>
-      <trans-unit id="1" resname="# Android 7.9" restype="string" datatype="x-android-whatsnew">
+      <trans-unit id="1" resname="release-notes_en-US_Android.md_# Android 7.9" restype="string" datatype="x-android-whatsnew">
         <source>- New feature A
 - Bug fix B
 
@@ -12,7 +12,7 @@
 
 </target>
       </trans-unit>
-      <trans-unit id="2" resname="# Android 7.8" restype="string" datatype="x-android-whatsnew">
+      <trans-unit id="2" resname="release-notes_en-US_Android.md_# Android 7.8" restype="string" datatype="x-android-whatsnew">
         <source>- Older feature C
 </source>
         <target>- Ancienne fonctionnalité C
@@ -22,7 +22,7 @@
   </file>
   <file original="release-notes/en-US/appstore.md" source-language="en-US" target-language="fr-FR" product-name="sectioned-text">
     <body>
-      <trans-unit id="3" resname="# App Name (translator note: MAX 30 CHARACTERS)" restype="string" datatype="x-android-appstore-name">
+      <trans-unit id="3" resname="release-notes_en-US_appstore.md_# App Name (translator note: MAX 30 CHARACTERS)" restype="string" datatype="x-android-appstore-name">
         <source>Box
 
 </source>
@@ -30,7 +30,7 @@
 
 </target>
       </trans-unit>
-      <trans-unit id="4" resname="# Short Description (translator note: MAX 80 CHARACTERS)" restype="string" datatype="x-android-appstore-short">
+      <trans-unit id="4" resname="release-notes_en-US_appstore.md_# Short Description (translator note: MAX 80 CHARACTERS)" restype="string" datatype="x-android-appstore-short">
         <source>The power of Content + AI with the Intelligent Content Management platform
 
 </source>
@@ -38,7 +38,7 @@
 
 </target>
       </trans-unit>
-      <trans-unit id="5" resname="# Full Description (translator note: MAX 4000 CHARACTERS)" restype="string" datatype="x-android-appstore-full">
+      <trans-unit id="5" resname="release-notes_en-US_appstore.md_# Full Description (translator note: MAX 4000 CHARACTERS)" restype="string" datatype="x-android-appstore-full">
         <source>Take your content anywhere with Box, the leader in Intelligent Content Management. Seamlessly capture, scan, access, create, edit, annotate, and share your most important content—all secured with enterprise-grade protection.
 
 With Box, you can:
