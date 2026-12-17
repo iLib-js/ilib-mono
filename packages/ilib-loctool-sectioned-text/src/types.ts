@@ -64,8 +64,8 @@ export type SectionedTextType = {
 
 /**
  * One section of a sectioned text file.
- * The header is the resource key; the body is the localizable source,
- * both carried on the ResourceString.
+ * The resource key is path-prefixed header (`path_with_underscores_# Header`);
+ * the body is the localizable source. The raw header is kept for reassembly.
  */
 export type SectionUnit = {
     /** Exact header line used when reassembling the file. */
