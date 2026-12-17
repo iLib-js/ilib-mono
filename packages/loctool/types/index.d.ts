@@ -182,7 +182,36 @@ interface ResourceOptionsMap {
 type NewResourceOptions<T extends ResType = ResType> = BaseResourceOptions<T> & ResourceOptionsMap[T];
 
 type ResBundle = unknown;
-type APIUtils = unknown;
+
+/**
+ * Utility helpers exposed to plugins via {@link API.utils}.
+ * Only commonly used helpers are typed here; the runtime object has more.
+ */
+type APIUtils = {
+    /**
+     * Extract a locale from a pathname using a path template with locale tokens
+     * (e.g. `[locale]`, `[localeDir]`).
+     *
+     * @param template path template containing locale placeholders
+     * @param pathname path to parse
+     * @returns the locale string found in the path, or `""` if none
+     */
+    getLocaleFromPath(template: string, pathname: string): string;
+};
+
+/**
+ * Project configuration from `project.json` (and CLI overrides).
+ * Known keys used by plugins are declared; plugin-specific sections are allowed.
+ */
+type ProjectSettings = {
+    /** Target locales for this project */
+    locales?: string[];
+    /** Map from loctool locale to output locale (e.g. file-system or platform locale) */
+    localeMap?: Record<string, string>;
+    /** If true, skip pseudo-locale generation */
+    nopseudo?: boolean;
+    [key: string]: unknown;
+};
 
 export class API {
     /**
@@ -510,6 +539,13 @@ export type Plugin = {
 
 // --- from Project.d.ts ---
 export class Project {
+    /**
+     * Project settings from `project.json` (merged with CLI overrides).
+     * Plugin-specific config typically lives under a named section
+     * (e.g. `settings.sectionedText`).
+     */
+    settings: ProjectSettings;
+
     /**
      * Return the translation set for this project.
      *
