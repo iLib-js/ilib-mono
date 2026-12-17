@@ -88,7 +88,6 @@ describe("ResourceMaxLength", () => {
         { name: "negative string", param: "-1" },
         { name: "float string", param: "1.5" },
         { name: "non-numeric string", param: "string" },
-        { name: "object", param: {} },
         { name: "empty array", param: [] },
         { name: "array with number", param: [500] },
         { name: "null", param: null },
@@ -97,6 +96,130 @@ describe("ResourceMaxLength", () => {
         expect(() => {
             new ResourceMaxLength({ param });
         }).toThrow(/Invalid resource-max-length configuration/);
+    });
+
+    test("accepts a datatype → limit map", () => {
+        const rule = new ResourceMaxLength({
+            param: {
+                "x-android-whatsnew": 500,
+                "x-android-appstore-name": "30",
+                "x-android-appstore-short": 80,
+            }
+        });
+
+        expect(rule.maxLength).toBeUndefined();
+        expect(rule.limitsByDatatype).toEqual({
+            "x-android-whatsnew": 500,
+            "x-android-appstore-name": 30,
+            "x-android-appstore-short": 80,
+        });
+    });
+
+    test("accepts an empty datatype → limit map", () => {
+        const rule = new ResourceMaxLength({ param: {} });
+
+        expect(rule.maxLength).toBeUndefined();
+        expect(rule.limitsByDatatype).toEqual({});
+    });
+
+    test.each([
+        { name: "zero", value: 0 },
+        { name: "negative", value: -1 },
+        { name: "float", value: 1.5 },
+        { name: "non-numeric string", value: "abc" },
+        { name: "null", value: null },
+        { name: "nested object", value: { nested: 10 } },
+    ])("throws for invalid map entry ($name)", ({ value }) => {
+        expect(() => {
+            new ResourceMaxLength({
+                param: {
+                    "x-android-whatsnew": 500,
+                    "x-android-appstore-name": value,
+                }
+            });
+        }).toThrow(/Invalid resource-max-length configuration/);
+    });
+
+    test("applies the mapped limit for the resource datatype", () => {
+        const rule = new ResourceMaxLength({
+            param: {
+                "x-android-whatsnew": 500,
+                "x-android-appstore-name": 11,
+            }
+        });
+        const resource = createTestResourceString({
+            source: "Hello world",
+            target: "this is the target string.",
+            datatype: "x-android-appstore-name",
+        });
+
+        const result = matchResource(rule, resource);
+
+        expect(result).toBeInstanceOf(Result);
+        expect(result.description).toEqual(
+            "Target string is too long: length 26 exceeds the configured limit of 11."
+        );
+        expect(result.highlight).toEqual("this is the<e0> target string.</e0>");
+    });
+
+    test("returns undefined for a datatype that is not in the map", () => {
+        const rule = new ResourceMaxLength({
+            param: {
+                "x-android-whatsnew": 5,
+            }
+        });
+        const resource = createTestResourceString({
+            source: "Hello",
+            target: "this target is intentionally very long",
+            datatype: "x-android-appstore-full",
+        });
+
+        const result = matchResource(rule, resource);
+
+        expect(result).toBeUndefined();
+    });
+
+    test("returns undefined when the resource has no datatype and a map is configured", () => {
+        const rule = new ResourceMaxLength({
+            param: {
+                "x-android-whatsnew": 5,
+            }
+        });
+        // ResourceString defaults missing datatype to "plaintext", which is not in the map.
+        const resource = createTestResourceString({
+            source: "Hello",
+            target: "this target is intentionally very long",
+        });
+
+        expect(resource.getDataType()).toEqual("plaintext");
+
+        const result = matchResource(rule, resource);
+
+        expect(result).toBeUndefined();
+    });
+
+    test("uses different limits for different datatypes in one ruleset", () => {
+        const rule = new ResourceMaxLength({
+            param: {
+                "x-android-whatsnew": 500,
+                "x-android-appstore-name": 11,
+            }
+        });
+
+        const underWhatsNew = matchResource(rule, createTestResourceString({
+            source: "Hello world",
+            target: "this is the target string.",
+            datatype: "x-android-whatsnew",
+        }));
+        const overAppName = matchResource(rule, createTestResourceString({
+            source: "Hello world",
+            target: "this is the target string.",
+            datatype: "x-android-appstore-name",
+        }));
+
+        expect(underWhatsNew).toBeUndefined();
+        expect(overAppName).toBeInstanceOf(Result);
+        expect(overAppName.highlight).toEqual("this is the<e0> target string.</e0>");
     });
 
     test("returns undefined when no limit is configured", () => {
@@ -286,16 +409,17 @@ function matchIr(rule, resource) {
 
 /**
  * @private
- * @param {{source: string, target: (string|undefined|null)}} params
+ * @param {{source: string, target: (string|undefined|null), datatype?: string}} params
  * @returns {ResourceString}
  */
-function createTestResourceString({ source, target }) {
+function createTestResourceString({ source, target, datatype }) {
     return new ResourceString({
         source,
         target,
         key: "max.length.test.string.id",
         sourceLocale: "en-US",
         targetLocale: "de-DE",
-        pathName: "tests/for/max_length.xliff"
+        pathName: "tests/for/max_length.xliff",
+        datatype
     });
 }
