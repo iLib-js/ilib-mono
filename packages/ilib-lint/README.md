@@ -548,10 +548,12 @@ terminal output.
 **`results[]` shape:** each finding always includes `pathName`, `rule`,
 `severity`, `locale`, `fix`, and `fixApplied`. When present on the underlying
 Result, these fields are also included: `description`, `highlight`, `source`,
-`id`, and `lineNumber`. There is no separate `target` key — the problematic
-target (or source) text lives in `highlight`, optionally with `<eN>` tags around
-the issue. Existing stats keys under `stats` are unchanged; new result keys are
-additive so current JSON consumers keep parsing.
+`id`, and `lineNumber`. When the rule exposes a documentation URL
+(`rule.getLink()`), that is included as `link` so remediation agents can fetch
+more detail about how to fix the issue. There is no separate `target` key — the
+problematic target (or source) text lives in `highlight`, optionally with
+`<eN>` tags around the issue. Existing stats keys under `stats` are unchanged;
+new result keys are additive so current JSON consumers keep parsing.
 
 Example result object:
 
@@ -567,7 +569,8 @@ Example result object:
   "highlight": "This is just <e0>me</e0> testing.",
   "source": "Hello",
   "id": "test.id",
-  "lineNumber": 123
+  "lineNumber": 123,
+  "link": "https://docs.example.com/rules/testRule"
 }
 ```
 

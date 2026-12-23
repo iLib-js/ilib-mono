@@ -274,7 +274,7 @@ describe('JsonFormatter', () => {
                     id: "test.id",
                     lineNumber: 123,
                     pathName: "test.txt",
-                    rule: getTestRule(),
+                    rule: getTestRule("https://example.com/rules/testRule"),
                     severity: "error",
                     source: "Hello",
                     locale: "de-DE"
@@ -293,8 +293,45 @@ describe('JsonFormatter', () => {
             highlight: "This is just <e0>me</e0> testing.",
             source: "Hello",
             id: "test.id",
-            lineNumber: 123
+            lineNumber: 123,
+            link: "https://example.com/rules/testRule"
         });
+    });
+
+    it('includes link when the rule has a documentation URL', () => {
+        const formatter = new JsonFormatter();
+        const actual = JSON.parse(formatter.formatOutput({
+            name: "project",
+            results: [
+                new Result({
+                    description: "A description for testing purposes",
+                    pathName: "test.txt",
+                    rule: getTestRule("https://docs.example.com/resource-quote-style"),
+                    severity: "error",
+                    locale: "de-DE"
+                })
+            ]
+        }));
+
+        expect(actual.project.results[0].link).toBe("https://docs.example.com/resource-quote-style");
+    });
+
+    it('omits link when the rule has no documentation URL', () => {
+        const formatter = new JsonFormatter();
+        const actual = JSON.parse(formatter.formatOutput({
+            name: "project",
+            results: [
+                new Result({
+                    description: "A description for testing purposes",
+                    pathName: "test.txt",
+                    rule: getTestRule(),
+                    severity: "error",
+                    locale: "de-DE"
+                })
+            ]
+        }));
+
+        expect(actual.project.results[0]).not.toHaveProperty("link");
     });
 
     it('keeps existing result keys stable for stats clients', () => {
@@ -308,7 +345,7 @@ describe('JsonFormatter', () => {
                     id: "test.id",
                     lineNumber: 123,
                     pathName: "test.txt",
-                    rule: getTestRule(),
+                    rule: getTestRule("https://example.com/rules/testRule"),
                     severity: "error",
                     source: "test",
                     locale: "en-US"
@@ -329,19 +366,20 @@ describe('JsonFormatter', () => {
             "highlight",
             "source",
             "id",
-            "lineNumber"
+            "lineNumber",
+            "link"
         ]);
         expect(actual.project.stats).toEqual({ errors: 1, warnings: 0, suggestions: 0 });
     });
 });
 
-function getTestRule() {
+function getTestRule(link = "") {
     return new ResourceMatcher({
         "name": "testRule",
         "description": "Rule for testing purposes",
         "regexps": ["test"],
         "note": "test",
         "sourceLocale": "en-US",
-        "link": ""
+        "link": link
     });
 }

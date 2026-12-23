@@ -62,8 +62,10 @@ class JsonFormatter extends Formatter {
      * Each entry in `results` always includes pathName, rule, severity,
      * locale, fix, and fixApplied. When present on the Result, these
      * fields are also included: description, highlight, source, id, and
-     * lineNumber. Target text for a finding lives in highlight (with
-     * optional &lt;eN&gt; highlight tags); there is no separate target key.
+     * lineNumber. When the rule exposes a documentation URL via
+     * getLink(), that is included as link. Target text for a finding
+     * lives in highlight (with optional &lt;eN&gt; highlight tags); there is
+     * no separate target key.
      *
      * @override
      */
@@ -101,6 +103,12 @@ class JsonFormatter extends Formatter {
                 }
                 if (typeof result.lineNumber === "number") {
                     obj.lineNumber = result.lineNumber;
+                }
+                if (typeof result.rule?.getLink === "function") {
+                    const link = result.rule.getLink();
+                    if (typeof link === "string" && link) {
+                        obj.link = link;
+                    }
                 }
 
                 return obj;
