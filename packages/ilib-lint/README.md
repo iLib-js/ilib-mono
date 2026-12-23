@@ -105,7 +105,14 @@ ilib-lint accepts the following command-line parameters:
   with status 2 if there are errors, and status 0 if there are warnings. This
   flag allows you to squelch the warnings and only fail a script if there are
   actual errors.
-* formatter - name the formatter to use to format the results
+* formatter - name the formatter to use to format the results. Built-in names
+  include `ansi-console-formatter` (default, human-readable ANSI) and
+  `json-formatter` (machine-readable JSON; see [JSON formatter](#json-formatter)
+  below). Short option: `-f`.
+* output - write the formatted results to the given file instead of (or, for
+  formatters that implement `formatOutput`, as an alternative to) standard
+  output. Short option: `-o`. Useful for Jenkins and other orchestrators that
+  consume a findings file.
 * list - list out all the known rulesets and all of the known plugins: parsers,
   rules, and formatters. This can assist you with creating your own configuration.
 * locales - Locales you want your app to support globally. Value is a comma-separated
@@ -518,6 +525,51 @@ The constructor of this class should define the following properties:
 The formatter should also override and implement the
 [format()](https://github.com/iLib-js/ilib-mono/blob/main/packages/ilib-lint-common/src/Formatter.js) method,
 which takes a Result instance as a parameter and returns a formatted string.
+
+### JSON formatter
+
+The built-in `json-formatter` emits one compressed JSON object suitable for
+statistics dashboards and for AI/orchestration pipelines that need to fix
+non-autofix findings without scraping ANSI console text.
+
+**CLI (orchestrator / Jenkins):**
+
+```
+# Write findings to a file (recommended for CI)
+ilib-lint -f json-formatter -o findings.json
+
+# Or capture stdout (also works when -o is omitted)
+ilib-lint -f json-formatter -q > findings.json
+```
+
+The default `ansi-console-formatter` is unchanged: omit `-f` for human-readable
+terminal output.
+
+**`results[]` shape:** each finding always includes `pathName`, `rule`,
+`severity`, `locale`, `fix`, and `fixApplied`. When present on the underlying
+Result, these fields are also included: `description`, `highlight`, `source`,
+`id`, and `lineNumber`. There is no separate `target` key — the problematic
+target (or source) text lives in `highlight`, optionally with `<eN>` tags around
+the issue. Existing stats keys under `stats` are unchanged; new result keys are
+additive so current JSON consumers keep parsing.
+
+Example result object:
+
+```json
+{
+  "pathName": "test.txt",
+  "rule": "testRule",
+  "severity": "error",
+  "locale": "de-DE",
+  "fix": false,
+  "fixApplied": false,
+  "description": "Missing target string in resource",
+  "highlight": "This is just <e0>me</e0> testing.",
+  "source": "Hello",
+  "id": "test.id",
+  "lineNumber": 123
+}
+```
 
 If you would like to look at an example formatter plugin, see the definition of
 the built-in default formatter

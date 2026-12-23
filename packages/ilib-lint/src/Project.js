@@ -1,7 +1,7 @@
 /*
  * Project.js - Represents a particular ilin-lint project
  *
- * Copyright © 2022-2025 JEDLSoft
+ * Copyright © 2022-2026 JEDLSoft
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -715,7 +715,8 @@ class Project extends DirItem {
             maxFractionDigits: 2,
         });
         const score = this.getScore();
-        if (this.formatter && isOwnMethod(this.formatter, "formatOutput", Formatter)) {
+        const usedFormatOutput = this.formatter && isOwnMethod(this.formatter, "formatOutput", Formatter);
+        if (usedFormatOutput) {
             resultAll = this.formatter.formatOutput({
                 name: this.options.opt.name || this.project.name,
                 fileStats: this.fileStats,
@@ -809,6 +810,10 @@ class Project extends DirItem {
             if (!this.options.opt.quiet && this.options.opt.progressInfo) {
                 logger.info(`Wrote the results output to file ${file}`);
             }
+        } else if (usedFormatOutput && resultAll) {
+            // formatOutput does not stream per-result via the logger; emit the
+            // full payload on stdout so pipes and orchestrators can capture it
+            process.stdout.write(resultAll);
         }
 
         return this.getExitValue();
