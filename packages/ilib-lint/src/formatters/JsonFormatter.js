@@ -1,7 +1,7 @@
 /*
  * JsonFormatter.js - Formats result output as a JSON string
  *
- * Copyright © 2025 JEDLSoft
+ * Copyright © 2025-2026 JEDLSoft
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ class JsonFormatter extends Formatter {
     constructor(options) {
         super(options);
         this.name = "json-formatter";
-        this.description = "Formats results in json for graphing statistics.";
+        this.description = "Formats results as JSON for statistics and machine consumers.";
     }
 
     /**
@@ -58,6 +58,15 @@ class JsonFormatter extends Formatter {
 
     /**
      * Format the whole result set as a JSON string.
+     *
+     * Each entry in `results` always includes pathName, rule, severity,
+     * locale, fix, and fixApplied. When present on the Result, these
+     * fields are also included: description, highlight, source, id, and
+     * lineNumber. When the rule exposes a documentation URL via
+     * getLink(), that is included as link. Target text for a finding
+     * lives in highlight (with optional &lt;eN&gt; highlight tags); there is
+     * no separate target key.
+     *
      * @override
      */
     formatOutput(options = {}) {
@@ -79,6 +88,27 @@ class JsonFormatter extends Formatter {
                 } else {
                     obj.fix = false;
                     obj.fixApplied = false;
+                }
+                if (typeof result.description === "string") {
+                    obj.description = result.description;
+                }
+                if (typeof result.highlight === "string") {
+                    obj.highlight = result.highlight;
+                }
+                if (typeof result.source === "string") {
+                    obj.source = result.source;
+                }
+                if (typeof result.id === "string") {
+                    obj.id = result.id;
+                }
+                if (typeof result.lineNumber === "number") {
+                    obj.lineNumber = result.lineNumber;
+                }
+                if (typeof result.rule?.getLink === "function") {
+                    const link = result.rule.getLink();
+                    if (typeof link === "string" && link) {
+                        obj.link = link;
+                    }
                 }
 
                 return obj;
